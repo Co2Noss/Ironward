@@ -5,11 +5,6 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
-    inputs:
-      publish:
-        description: "Upload to CurseForge (tag pushes always publish)"
-        type: boolean
-        default: false
 
 permissions:
   contents: write
@@ -39,6 +34,28 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "interface=$interface" >> "$GITHUB_OUTPUT"
 
+      - name: Check version consistency
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          core_version="$(sed -n 's/^IW\.version = "\(.*\)"/\1/p' Lua/Core.lua | tr -d '\r' | head -n1)"
+          lua_changelog_version="$(sed -n 's/^[[:space:]]*version = "\(.*\)",/\1/p' Lua/Changelog.lua | tr -d '\r' | head -n1)"
+          md_changelog_version="$(sed -n 's/^## \[\([^]]*\)\].*/\1/p' CHANGELOG.md | tr -d '\r' | head -n1)"
+
+          for entry in \
+            "Lua/Core.lua=$core_version" \
+            "Lua/Changelog.lua=$lua_changelog_version" \
+            "CHANGELOG.md=$md_changelog_version"; do
+            file="${entry%%=*}"
+            value="${entry#*=}"
+            if [ "$value" != "$VERSION" ]; then
+              echo "::error::$file has version '$value' but Ironward.toc has '$VERSION'."
+              exit 1
+            fi
+          done
+
       - name: Check tag matches the TOC
         if: startsWith(github.ref, 'refs/tags/')
         shell: bash
@@ -61,7 +78,20 @@ jobs:
           mkdir -p dist/Ironward
           cp -r Lua Media Ironward.toc dist/Ironward/
           (cd dist && zip -qr "Ironward-$VERSION.zip" Ironward)
-          unzip -l "dist/Ironward-$VERSION.zip" | grep -q "Ironward/Ironward.toc"
+
+          # Every Lua file the TOC loads must be present at the expected path.
+          while IFS= read -r toc_path; do
+            file="${toc_path//\\//}"
+            if ! unzip -Z1 "dist/Ironward-$VERSION.zip" | grep -Fxq "Ironward/$file"; then
+              echo "::error::Packaged addon is missing $file from Ironward.toc."
+              exit 1
+            fi
+          done < <(sed -n '/^Lua\\/p' Ironward.toc | tr -d '\r')
+
+          if ! unzip -Z1 "dist/Ironward-$VERSION.zip" | grep -Fxq "Ironward/Ironward.toc"; then
+            echo "::error::Packaged addon is missing Ironward/Ironward.toc."
+            exit 1
+          fi
 
       - name: Extract changelog
         shell: bash
@@ -94,7 +124,7 @@ jobs:
           fi
 
       - name: Upload to CurseForge
-        if: startsWith(github.ref, 'refs/tags/') || inputs.publish
+        if: startsWith(github.ref, 'refs/tags/')
         shell: bash
         env:
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
@@ -117,19 +147,22 @@ jobs:
           patch=$((INTERFACE % 100))
           game_version="$major.$minor.$patch"
 
-          if curl -fsS -H "X-Api-Token: $CF_API_KEY" \
+          if ! curl -fsS -H "X-Api-Token: $CF_API_KEY" \
             "https://wow.curseforge.com/api/game/versions" -o versions.json; then
-            version_id="$(jq -r --arg name "$game_version" \
-              '(map(select(.name == $name)) | .[0].id) // empty' versions.json)"
-            if [ -n "$version_id" ]; then
-              metadata="$(jq -c --argjson id "$version_id" \
-                '. + {gameVersions: [$id]}' <<< "$metadata")"
-            else
-              echo "::warning::No CurseForge game version named $game_version; uploading without a pinned game version."
-            fi
-          else
-            echo "::warning::Could not read the CurseForge game version list; uploading without a pinned game version."
+            echo "::error::Could not read the CurseForge game version list."
+            exit 1
           fi
+
+          version_id="$(jq -r --arg name "$game_version" \
+            '(map(select(.name == $name)) | .[0].id) // empty' versions.json)"
+          if [ -z "$version_id" ]; then
+            echo "::error::CurseForge has no game version named $game_version. Add the version in the author dashboard or wait for CurseForge to list it, then retry."
+            exit 1
+          fi
+          echo "Pinned CurseForge game version $game_version (ID $version_id)."
+
+          metadata="$(jq -c --argjson id "$version_id" \
+            '. + {gameVersions: [$id]}' <<< "$metadata")"
 
           status="$(curl -sS --retry 3 --retry-delay 5 \
             -o response.json -w '%{http_code}' \

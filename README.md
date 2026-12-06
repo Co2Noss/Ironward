@@ -1,5 +1,7 @@
 # Ironward
 
+[![Release](https://github.com/Co2Noss/Ironward/actions/workflows/release.yml/badge.svg)](https://github.com/Co2Noss/Ironward/actions/workflows/release.yml)
+
 Ironward is a World of Warcraft **Retail** addon for self-imposed challenge runs. Pick a ruleset and Ironward watches the gear you equip, the buffs and consumables you use, and the content you enter. Warnings reach you in chat and on screen before a shortcut turns into a broken run, and one hub keeps the rules, upgrades, achievements, and history together.
 
 ## Highlights
@@ -11,7 +13,7 @@ Ironward is a World of Warcraft **Retail** addon for self-imposed challenge runs
 - **Characters dashboard** with level, level cap, rested XP, ruleset, class, realm, and last-seen time for every Ironward character.
 - **Gear guidance:** slot-by-slot scanning, safe-upgrade tooltips, a wishlist, and a filter for the slots that need attention.
 - **Mini-HUD and minimap button** showing the active ruleset, weakest slot, and warning count.
-- **Changes tab** with the version history, also mirrored in [CHANGELOG.md](CHANGELOG.md).
+- **Changes tab** with the version history, also summarized in [CHANGELOG.md](CHANGELOG.md).
 - **Auctionator support** is optional; nothing else is required.
 
 ## Requirements
@@ -23,7 +25,7 @@ Ironward is a World of Warcraft **Retail** addon for self-imposed challenge runs
 
 ### CurseForge
 
-Install **Ironward** (project ID `1854308`) through the CurseForge app, or download a release from this repository.
+Download the latest release from this repository, or install through the CurseForge app (project ID `1854308`) once the listing is available.
 
 ### Manual
 
@@ -133,7 +135,7 @@ The workflow:
 - uploads the zip to CurseForge project `1854308` using the `CF_API_KEY` repository secret;
 - creates a GitHub release with the zip attached and the matching changelog section.
 
-Run the workflow manually from the Actions tab for a package-only dry run. Set the `publish` input to `true` to retry the CurseForge upload; a manual run never creates a GitHub release. The CurseForge token is an author API token and is never stored in the repository.
+Every publication run must be a tag: the workflow refuses to upload or create a release from a branch. Run the workflow manually on `main` for a package-only dry run. To retry a CurseForge upload, dispatch the workflow against the release tag; the API does not deduplicate files, so delete a duplicate in the author dashboard if an earlier attempt actually succeeded. The CurseForge token is an author API token and is never stored in the repository.
 
 ## Feedback
 
