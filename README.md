@@ -11,14 +11,14 @@ Ironward is a World of Warcraft **Retail** addon for self-imposed challenge runs
 - **Account-wide achievements.** Every character on every realm fills one list, and earned cards show which character earned them.
 - **81 achievements**, including a nine-step level 10-90 ladder for each of the seven rulesets (63 ladder achievements).
 - **Characters dashboard** with level, level cap, rested XP, ruleset, class, realm, and last-seen time for every Ironward character.
-- **Gear guidance:** slot-by-slot scanning, safe-upgrade tooltips, a wishlist, and a filter for the slots that need attention.
+- **Gear guidance:** slot-by-slot scanning, safe-upgrade tooltips with live item-link required-level checks, a wishlist, and a filter for the slots that need attention.
 - **Mini-HUD and minimap button** showing the active ruleset, weakest slot, and warning count.
 - **Changes tab** with the version history, also summarized in [CHANGELOG.md](CHANGELOG.md).
 - **Auctionator support** is optional; nothing else is required.
 
 ## Requirements
 
-- World of Warcraft Retail, Interface `120105`.
+- World of Warcraft Retail, Interface `120107` and `120200`.
 - No required libraries. Auctionator is an optional dependency for auction price hints.
 
 ## Installation
@@ -132,11 +132,13 @@ The workflow:
 
 - checks that the tag matches `## Version:` in `Ironward.toc`;
 - packages `Ironward/` with the TOC, `Lua/`, and `Media/`;
-- uploads the zip to CurseForge project `1854308` using the `CF_API_KEY` repository secret;
+- uploads the zip to CurseForge project `1854308` using the `CF_API_KEY` repository secret, tagged with every Interface version in the TOC that CurseForge recognizes;
 - creates a GitHub release with the zip attached and the matching changelog section.
 
 Every publication run must be a tag: the workflow refuses to upload or create a release from a branch. Run the workflow manually on `main` for a package-only dry run. To retry a CurseForge upload, dispatch the workflow against the release tag; the API does not deduplicate files, so delete a duplicate in the author dashboard if an earlier attempt actually succeeded. The CurseForge token is an author API token and is never stored in the repository.
 
 ## Feedback
 
-Open an issue on [GitHub](https://github.com/Co2Noss/Ironward). When reporting an addon error, enable `/console scriptErrors 1`, reproduce it, and include the full error and your Interface version.
+Need help with a run or hit a bug? Join the [Ironward Discord](https://discord.gg/wyGwzUSb6k) for support.
+
+You can also open an issue on [GitHub](https://github.com/Co2Noss/Ironward). When reporting an addon error, enable `/console scriptErrors 1`, reproduce it, and include the full error and your Interface version.
