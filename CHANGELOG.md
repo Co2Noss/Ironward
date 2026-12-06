@@ -2,6 +2,17 @@
 
 All notable changes to Ironward. The in-game **Changes** tab carries the same release highlights.
 
+## [1.2.7] - 2026-12-06
+
+Hub chrome matches the site mockups.
+
+### Changed
+
+- **Ironward (Emerald)** theme retuned to the charcoal + emerald mockup palette with flat 1px panels. New installs default to this theme; other presets unchanged.
+- Overview layout: Active Challenge and Character side by side, Activity Log and Control below. Challenge badge on the Active panel; warnings under Character stats.
+- Challenge picker rows show ruleset logos; **Lock challenge** uses a gold accent CTA.
+- Status HUD and achievement toast restyled to match the site cards.
+
 ## [1.2.6] - 2026-12-06
 
 Lock gate at 20 and clean mid-level ladder credit.

@@ -191,6 +191,35 @@ local function MakeSmallButton(parent, text, width, height, onClick)
 	return button
 end
 
+-- Gold-accent CTA matching the site mockups (Lock challenge, WoW Challenges).
+local function StyleAccentButton(button, hovering)
+	if not button then
+		return
+	end
+	button:SetBackdropBorderColor(T("gold"))
+	if hovering then
+		button:SetBackdropColor(0.18, 0.14, 0.06, 0.99)
+	else
+		button:SetBackdropColor(0.14, 0.11, 0.055, 0.98)
+	end
+	if button.label then
+		button.label:SetTextColor(T("gold"))
+	end
+end
+
+local function MakeAccentButton(parent, text, width, height, onClick)
+	local button = MakeSmallButton(parent, text, width, height, onClick)
+	button.iwAccent = true
+	button:SetScript("OnEnter", function(self)
+		StyleAccentButton(self, true)
+	end)
+	button:SetScript("OnLeave", function(self)
+		StyleAccentButton(self, false)
+	end)
+	StyleAccentButton(button, false)
+	return button
+end
+
 local function MakeTabButton(parent, text, width, height, onClick)
 	local button = MakeSmallButton(parent, text, width, height, onClick)
 	button:SetSize(width or 150, height or 30)
@@ -533,64 +562,73 @@ end
 
 function UI:BuildOverview()
 	local tab = self.tabs.overview
-	local profilePanel = MakePanel(tab, 0, 0, 620, 122)
+	-- Mockup layout: Active Challenge | Character on top, Activity Log | Control below.
+	local profilePanel = MakePanel(tab, 0, 0, 460, 210)
 	MakePanelTitle(profilePanel, "ACTIVE CHALLENGE")
+	local overviewLogo = profilePanel:CreateTexture(nil, "ARTWORK")
+	overviewLogo:SetSize(40, 40)
+	overviewLogo:SetPoint("TOPLEFT", 16, -40)
+	overviewLogo:SetTexture(IW:ProfileLogo())
+	if overviewLogo.SetMask then
+		pcall(overviewLogo.SetMask, overviewLogo, "Interface\\CharacterFrame\\TempPortraitAlphaMask")
+	end
+	self.overviewLogo = overviewLogo
 	self.overviewProfile = MakeFont(profilePanel, "GameFontNormalLarge", "Iron Man")
-	self.overviewProfile:SetPoint("TOPLEFT", 16, -38)
+	self.overviewProfile:SetPoint("TOPLEFT", 68, -42)
 	self.overviewProfile:SetTextColor(T("title"))
 	self.overviewStatus = MakeFont(profilePanel, "GameFontNormal", "OK")
-	self.overviewStatus:SetPoint("TOPRIGHT", -16, -38)
-	self.overviewStatus:SetJustifyH("RIGHT")
+	self.overviewStatus:SetPoint("TOPLEFT", 68, -68)
 	self.overviewDesc = MakeFont(profilePanel, "GameFontHighlightSmall", "")
-	self.overviewDesc:SetPoint("TOPLEFT", 16, -66)
-	self.overviewDesc:SetWidth(580)
+	self.overviewDesc:SetPoint("TOPLEFT", 16, -108)
+	self.overviewDesc:SetWidth(420)
 	self.overviewDesc:SetWordWrap(true)
+	self.overviewLock = MakeFont(profilePanel, "GameFontDisableSmall", "")
+	self.overviewLock:SetPoint("BOTTOMLEFT", 16, 16)
+	self.overviewLock:SetWidth(420)
+	ThemedFont(self.overviewLock, "gold")
 
-	local statsPanel = MakePanel(tab, 0, -134, 620, 124)
+	local statsPanel = MakePanel(tab, 472, 0, 448, 210)
 	MakePanelTitle(statsPanel, "CHARACTER")
 	self.overviewStats = MakeFont(statsPanel, "GameFontHighlightSmall", "")
-	self.overviewStats:SetPoint("TOPLEFT", 16, -36)
-	self.overviewStats:SetWidth(585)
-	self.overviewStats:SetSpacing(4)
-
-	local warningPanel = MakePanel(tab, 632, 0, 288, 258)
-	MakePanelTitle(warningPanel, "ACTIVE WARNINGS")
-	self.warningText = MakeFont(warningPanel, "GameFontHighlightSmall", "")
-	self.warningText:SetPoint("TOPLEFT", 14, -36)
-	self.warningText:SetWidth(258)
+	self.overviewStats:SetPoint("TOPLEFT", 16, -40)
+	self.overviewStats:SetWidth(410)
+	self.overviewStats:SetSpacing(5)
+	self.warningText = MakeFont(statsPanel, "GameFontHighlightSmall", "")
+	self.warningText:SetPoint("BOTTOMLEFT", 16, 14)
+	self.warningText:SetWidth(410)
 	self.warningText:SetWordWrap(true)
 
-	local logPanel = MakePanel(tab, 0, -270, 620, 300)
+	local logPanel = MakePanel(tab, 0, -226, 580, 320)
 	self.logPanelTitle = MakePanelTitle(logPanel, "ACTIVITY LOG")
-	self.logScroll, self.logContent = CreateScroll(logPanel, 14, -36, 592, 250)
+	self.logScroll, self.logContent = CreateScroll(logPanel, 14, -36, 552, 268)
 	self.logText = MakeFont(self.logContent, "GameFontHighlightSmall", "")
 	self.logText:SetPoint("TOPLEFT", 0, 0)
-	self.logText:SetWidth(540)
+	self.logText:SetWidth(510)
 	self.logText:SetWordWrap(true)
 	self.logText:SetSpacing(2)
 
 	-- Overview-only actions. Test alert/toast and profile edits live in
 	-- Rules & Settings; do not duplicate them here.
-	local actionPanel = MakePanel(tab, 632, -270, 288, 300)
+	local actionPanel = MakePanel(tab, 592, -226, 328, 320)
 	MakePanelTitle(actionPanel, "CONTROL")
-	local refresh = MakeButton(actionPanel, "Refresh scan", 150, 24, function()
+	local refresh = MakeSmallButton(actionPanel, "Refresh scan", 170, 28, function()
 		IW.Rules:CheckAll()
 		IW.Achievements:Update()
 		UI:Refresh()
 	end)
-	refresh:SetPoint("TOPLEFT", 14, -42)
-	local clear = MakeButton(actionPanel, "Clear log", 120, 24, function()
+	refresh:SetPoint("TOPLEFT", 16, -48)
+	local clear = MakeSmallButton(actionPanel, "Clear log", 140, 28, function()
 		IW.charDB.log = {}
 		UI:RefreshOverview()
 	end)
-	clear:SetPoint("TOPLEFT", 14, -74)
-	local challenges = MakeButton(actionPanel, "WoW Challenges", 160, 24, function()
+	clear:SetPoint("TOPLEFT", 16, -88)
+	local challenges = MakeAccentButton(actionPanel, "WoW Challenges", 190, 28, function()
 		IW:CopyWowChallengesLink()
 	end)
-	challenges:SetPoint("TOPLEFT", 14, -106)
+	challenges:SetPoint("TOPLEFT", 16, -128)
 	local hint = MakeFont(actionPanel, "GameFontDisableSmall", "From level 10, register on wowchallenges.com for the community leaderboard. Opens a link you can Ctrl+C (addons cannot write the clipboard). Not a sponsor — that site is why Ironward exists.")
-	hint:SetPoint("TOPLEFT", 14, -148)
-	hint:SetWidth(250)
+	hint:SetPoint("TOPLEFT", 16, -176)
+	hint:SetWidth(290)
 	hint:SetWordWrap(true)
 end
 
@@ -606,6 +644,16 @@ function UI:RefreshOverview()
 	self.overviewDesc:SetText(profile.description or "")
 	self.overviewStatus:SetText(IW:StatusLabel())
 	self.overviewStatus:SetTextColor(self:StatusColor(status)[1], self:StatusColor(status)[2], self:StatusColor(status)[3])
+	if self.overviewLogo then
+		self.overviewLogo:SetTexture(IW:ProfileLogo())
+	end
+	if self.overviewLock then
+		if IW:IsProfileLocked() then
+			self.overviewLock:SetText("Locked for this character.")
+		else
+			self.overviewLock:SetText("Provisional — lock a challenge to start earning.")
+		end
+	end
 	self.headerStatus:SetText(IW:StatusLabel())
 	self.headerStatus:SetTextColor(self:StatusColor(status)[1], self:StatusColor(status)[2], self:StatusColor(status)[3])
 	-- Prefer live UnitLevel; stats.level can lag one tick behind PLAYER_LEVEL_UP.
@@ -620,28 +668,28 @@ function UI:RefreshOverview()
 
 	local kills = tonumber(stats.kills) or 0
 	local deaths = tonumber(stats.deaths) or 0
-	local ratio = kills / math.max(1, deaths)
 	local weakest = IW.state.weakestSlot
 	local greenText = IW:MaxQuality() == 1 and "Allowed equipped: " .. tostring(IW.state.allowedCount or 0) or "Greens equipped: " .. tostring(IW.state.greenCount or 0)
 	local lines = {
-		"Level: " .. tostring(level) .. "    Deaths: " .. tostring(deaths) .. "    Kills: " .. tostring(kills) .. "    K/D: " .. string.format("%.2f", ratio),
-		greenText .. "    Warnings: " .. tostring(stats.warnings or 0) .. "    Achievements: " .. tostring(IW.Achievements:CountEarned()) .. "/" .. tostring(#IW.Achievements:All()),
+		"Level: " .. tostring(level) .. "    Deaths: " .. tostring(deaths) .. "    Kills: " .. tostring(kills),
+		greenText .. "    Warnings: " .. tostring(stats.warnings or 0),
+		"Achievements: " .. tostring(IW.Achievements:CountEarned()) .. " / " .. tostring(#IW.Achievements:All()),
 		"Weakest slot: " .. (weakest and (tostring(weakest.name) .. " (ilvl " .. tostring(weakest.ilvl or 0) .. ")") or "Not scanned"),
 		"Profile rule: " .. IW:QualityName(IW:MaxQuality()) .. " quality cap" .. (IW:Allowed("requireGreenBy20") and "  |  green required by 20" or ""),
 	}
 	self.overviewStats:SetText(table.concat(lines, "\n"))
 
 	if #warnings == 0 then
-		self.warningText:SetText("|cff8fbf8fNo active warnings.|r")
+		self.warningText:SetText("|cff4ef284No active warnings.|r")
 	else
 		local warningLines = {}
-		for index = 1, math.min(8, #warnings) do
+		for index = 1, math.min(3, #warnings) do
 			local warning = warnings[index]
 			local color = warning.severity == "red" and "|cffff5a52" or "|cffffd24a"
-			warningLines[#warningLines + 1] = color .. "[" .. tostring(warning.severity) .. "]|r " .. tostring(warning.message)
+			warningLines[#warningLines + 1] = color .. "• " .. tostring(warning.message) .. "|r"
 		end
-		if #warnings > 8 then
-			warningLines[#warningLines + 1] = "|cff8fbf8f+" .. tostring(#warnings - 8) .. " more in the log.|r"
+		if #warnings > 3 then
+			warningLines[#warningLines + 1] = "|cff93a3ad+" .. tostring(#warnings - 3) .. " more in the log.|r"
 		end
 		self.warningText:SetText(table.concat(warningLines, "\n"))
 	end
@@ -650,14 +698,14 @@ function UI:RefreshOverview()
 	local logLines = {}
 	for index = 1, math.min(80, #log) do
 		local entry = log[index]
-		local color = entry.severity == "red" and "|cffff5a52" or (entry.severity == "green" and "|cff7dffb0" or "|cffffd24a")
-		logLines[#logLines + 1] = "|cff7f8f7f" .. tostring(entry.t or "?") .. "|r  " .. color .. "[" .. tostring(entry.severity or "?") .. "]|r  " .. tostring(entry.message or "")
+		local color = entry.severity == "red" and "|cffff5a52" or (entry.severity == "green" and "|cff4ef284" or "|cffffd24a")
+		logLines[#logLines + 1] = "|cff93a3ad" .. tostring(entry.t or "?") .. "|r  " .. color .. "[" .. tostring(entry.severity or "?") .. "]|r  " .. tostring(entry.message or "")
 		if entry.reason and entry.reason ~= "" then
-			logLines[#logLines + 1] = "    |cff7f8f7f" .. tostring(entry.reason) .. "|r"
+			logLines[#logLines + 1] = "    |cff93a3ad" .. tostring(entry.reason) .. "|r"
 		end
 	end
 	if #logLines == 0 then
-		self.logText:SetText("|cff8fbf8fNo activity logged yet. Warnings, challenge changes and achievements show up here.|r")
+		self.logText:SetText("|cff93a3adNo activity logged yet. Warnings, challenge changes and achievements show up here.|r")
 	else
 		self.logText:SetText(table.concat(logLines, "\n"))
 	end
@@ -2181,7 +2229,7 @@ function UI:CreateHUD()
 	-- status, and the active warning lines. Click opens the hub; right-click
 	-- opens Rules & Settings. Drag when unlocked.
 	local hud = CreateFrame("Frame", "IronwardHUD", UIParent, "BackdropTemplate")
-	hud:SetSize(280, 118)
+	hud:SetSize(280, 140)
 	hud:SetFrameStrata("MEDIUM")
 	hud:SetClampedToScreen(true)
 	hud:SetMovable(true)
@@ -2213,44 +2261,44 @@ function UI:CreateHUD()
 			UI:OpenTab("settings")
 		end
 	end)
-	AddBackdrop(hud, nil, "tooltip", "hudBg", "hudBorder")
+	AddBackdrop(hud, true, "tooltip", "hudBg", "hudBorder")
 
 	-- Status stripe: green / yellow / red, refreshed with GetStatus().
 	local accent = hud:CreateTexture(nil, "ARTWORK")
-	accent:SetPoint("TOPLEFT", 5, -5)
-	accent:SetPoint("BOTTOMLEFT", 5, 5)
+	accent:SetPoint("TOPLEFT", 2, -2)
+	accent:SetPoint("BOTTOMLEFT", 2, 2)
 	accent:SetWidth(4)
 	accent:SetColorTexture(T("ok"))
 	self.hudAccent = accent
 
 	local icon = hud:CreateTexture(nil, "ARTWORK")
 	icon:SetTexture(IW:ProfileLogo())
-	icon:SetSize(32, 32)
-	icon:SetPoint("TOPLEFT", 16, -10)
+	icon:SetSize(36, 36)
+	icon:SetPoint("TOPLEFT", 16, -12)
 	if icon.SetMask then
 		pcall(icon.SetMask, icon, "Interface\\CharacterFrame\\TempPortraitAlphaMask")
 	end
 	self.hudIcon = icon
 
 	self.hudProfile = MakeFont(hud, "GameFontNormal", "Iron Man")
-	self.hudProfile:SetPoint("TOPLEFT", 56, -10)
+	self.hudProfile:SetPoint("TOPLEFT", 62, -12)
 	self.hudProfile:SetTextColor(T("title"))
-	self.hudProfile:SetWidth(140)
+	self.hudProfile:SetWidth(150)
+
+	-- Pill-style status badge under the challenge name (mockup layout).
+	self.hudStatus = MakeFont(hud, "GameFontNormalSmall", "OK")
+	self.hudStatus:SetPoint("TOPLEFT", 62, -34)
 
 	self.hudLevel = MakeFont(hud, "GameFontDisableSmall", "Level 1")
-	self.hudLevel:SetPoint("TOPLEFT", 56, -30)
+	self.hudLevel:SetPoint("TOPLEFT", 62, -52)
 
-	self.hudStatus = MakeFont(hud, "GameFontNormal", "OK")
-	self.hudStatus:SetPoint("TOPRIGHT", -12, -12)
-	self.hudStatus:SetJustifyH("RIGHT")
-
-	self.hudWarnings = MakeFont(hud, "GameFontHighlightSmall", "|cff8fbf8fNo active warnings.|r")
-	self.hudWarnings:SetPoint("TOPLEFT", 16, -52)
-	self.hudWarnings:SetPoint("BOTTOMRIGHT", -12, 22)
+	self.hudWarnings = MakeFont(hud, "GameFontHighlightSmall", "|cff4ef284• No active warnings|r")
+	self.hudWarnings:SetPoint("TOPLEFT", 16, -78)
+	self.hudWarnings:SetPoint("BOTTOMRIGHT", -12, 24)
 	self.hudWarnings:SetJustifyV("TOP")
 	self.hudWarnings:SetWordWrap(true)
 
-	self.hudHint = MakeFont(hud, "GameFontDisableSmall", "Click: hub  |  Right-click: settings")
+	self.hudHint = MakeFont(hud, "GameFontDisableSmall", "Draggable  |  Click: hub  |  Right-click: settings")
 	self.hudHint:SetPoint("BOTTOMLEFT", 16, 8)
 
 	self.hud = hud
@@ -2273,25 +2321,28 @@ function UI:RefreshHUD()
 	if self.hudAccent then
 		self.hudAccent:SetColorTexture(color[1], color[2], color[3], 1)
 	end
+	if self.hud then
+		self.hud:SetBackdropBorderColor(color[1], color[2], color[3], 1)
+	end
 
 	if #warnings == 0 then
-		self.hudWarnings:SetText("|cff8fbf8fNo active warnings.|r")
+		self.hudWarnings:SetText("|cff4ef284• No active warnings|r")
 	else
 		local lines = {}
 		local limit = math.min(3, #warnings)
 		for index = 1, limit do
 			local warning = warnings[index]
 			local tint = warning.severity == "red" and "|cffff5a52" or "|cffffd24a"
-			lines[#lines + 1] = tint .. "•|r " .. tostring(warning.message or "")
+			lines[#lines + 1] = tint .. "• " .. tostring(warning.message or "") .. "|r"
 		end
 		if #warnings > limit then
-			lines[#lines + 1] = "|cff8fbf8f+" .. tostring(#warnings - limit) .. " more|r"
+			lines[#lines + 1] = "|cff93a3ad+" .. tostring(#warnings - limit) .. " more|r"
 		end
 		self.hudWarnings:SetText(table.concat(lines, "\n"))
 	end
 
 	-- Grow a little when there are several warnings; stay compact otherwise.
-	local height = (#warnings == 0 and 96) or (100 + math.min(3, #warnings) * 14)
+	local height = (#warnings == 0 and 118) or (124 + math.min(3, #warnings) * 16)
 	self.hud:SetHeight(height)
 	self.hud:SetMovable(not IW.db.settings.hudLocked)
 	self.hud:SetScale(math.max(0.70, math.min(1.40, tonumber(IW.db.settings.hudScale) or 1)))
@@ -2424,8 +2475,18 @@ function UI:RefreshProfilePickerEligibility()
 	if picker.confirm then
 		if picker.selectedKey and not blocked then
 			picker.confirm:Enable()
+			if picker.confirm.iwAccent then
+				StyleAccentButton(picker.confirm, false)
+			end
 		else
 			picker.confirm:Disable()
+			if picker.confirm.iwAccent then
+				picker.confirm:SetBackdropBorderColor(T("dim"))
+				picker.confirm:SetBackdropColor(T("buttonBg"))
+				if picker.confirm.label then
+					picker.confirm.label:SetTextColor(T("dim"))
+				end
+			end
 		end
 	end
 end
@@ -2507,6 +2568,19 @@ function UI:CreateProfilePicker()
 		end)
 		row:SetPoint("TOPLEFT", 12, y)
 		row.profileKey = profile.key
+		local icon = row:CreateTexture(nil, "ARTWORK")
+		icon:SetSize(20, 20)
+		icon:SetPoint("LEFT", 8, 0)
+		icon:SetTexture(PickerLogoPath(profile.key))
+		if icon.SetMask then
+			pcall(icon.SetMask, icon, "Interface\\CharacterFrame\\TempPortraitAlphaMask")
+		end
+		row.icon = icon
+		if row.label then
+			row.label:ClearAllPoints()
+			row.label:SetPoint("LEFT", 36, 0)
+			row.label:SetJustifyH("LEFT")
+		end
 		frame.rows[#frame.rows + 1] = row
 		y = y - 34
 	end
@@ -2523,7 +2597,7 @@ function UI:CreateProfilePicker()
 	blockers:SetHeight(96)
 	frame.blockers = blockers
 
-	local confirm = MakeButton(frame, "Lock challenge", 160, 28, function()
+	local confirm = MakeAccentButton(frame, "Lock challenge", 172, 30, function()
 		local key = frame.selectedKey
 		if not key then
 			return
@@ -2540,7 +2614,7 @@ function UI:CreateProfilePicker()
 	confirm:SetPoint("BOTTOMLEFT", 22, 18)
 	frame.confirm = confirm
 
-	local rescan = MakeButton(frame, "Rescan", 88, 28, function()
+	local rescan = MakeSmallButton(frame, "Rescan", 96, 30, function()
 		if IW.Rules and IW.Rules.CheckAll then
 			-- Live scan for the provisional profile, then re-evaluate selection.
 			IW.Rules:CheckAll()
@@ -2550,7 +2624,7 @@ function UI:CreateProfilePicker()
 	rescan:SetPoint("LEFT", confirm, "RIGHT", 8, 0)
 	frame.rescan = rescan
 
-	local later = MakeButton(frame, "Decide later", 120, 28, function()
+	local later = MakeSmallButton(frame, "Decide later", 128, 30, function()
 		frame:Hide()
 	end)
 	later:SetPoint("BOTTOMRIGHT", -22, 18)
@@ -2730,48 +2804,45 @@ function UI:CreateToast()
 		return
 	end
 	local toast = CreateFrame("Frame", "IronwardAchievementToast", UIParent, "BackdropTemplate")
-	toast:SetSize(430, 94)
-	toast:SetPoint("TOP", UIParent, "TOP", 0, -108)
+	toast:SetSize(480, 112)
+	toast:SetPoint("TOP", UIParent, "TOP", 0, -100)
 	toast:SetFrameStrata("FULLSCREEN_DIALOG")
 	toast:SetClampedToScreen(true)
 	toast:SetFrameLevel(1000)
 	toast:Hide()
-	-- Panel chrome: Blizzard theme gets the same recessed marble inset as hub
-	-- panels; painted themes use their toastBg / toastBorder palette.
-	AddBackdrop(toast, nil, "panel", "toastBg", "toastBorder")
-	toast.accent = toast:CreateTexture(nil, "BORDER")
-	toast.accent:SetPoint("TOPLEFT", 4, -4)
-	toast.accent:SetPoint("TOPRIGHT", -4, -4)
-	toast.accent:SetHeight(3)
-	ThemedTexture(toast.accent, "toastTitle"):SetColorTexture(T("toastTitle"))
+	-- Flat gold-border card for painted themes; Blizzard keeps recessed panel art.
+	AddBackdrop(toast, true, "panel", "toastBg", "toastBorder")
 	toast.glow = toast:CreateTexture(nil, "BACKGROUND")
-	toast.glow:SetPoint("TOPLEFT", 3, -3)
-	toast.glow:SetPoint("BOTTOMRIGHT", -3, 3)
+	toast.glow:SetPoint("TOPLEFT", 2, -2)
+	toast.glow:SetPoint("BOTTOMRIGHT", -2, 2)
 	ThemedTexture(toast.glow, "toastGlow"):SetColorTexture(T("toastGlow"))
 	toast.icon = toast:CreateTexture(nil, "ARTWORK")
 	toast.icon:SetTexture("Interface\\Icons\\INV_Misc_Trophy_Argent")
-	toast.icon:SetSize(56, 56)
-	toast.icon:SetPoint("LEFT", 16, 0)
+	toast.icon:SetSize(72, 72)
+	toast.icon:SetPoint("LEFT", 18, 0)
+	if toast.icon.SetMask then
+		pcall(toast.icon.SetMask, toast.icon, "Interface\\CharacterFrame\\TempPortraitAlphaMask")
+	end
 	toast.title = MakeFont(toast, "GameFontNormalSmall", "ACHIEVEMENT EARNED")
-	toast.title:SetPoint("TOPLEFT", 84, -14)
+	toast.title:SetPoint("TOPLEFT", 108, -18)
 	toast.title:SetTextColor(T("toastTitle"))
 	toast.name = MakeFont(toast, "GameFontNormalLarge", "")
-	toast.name:SetPoint("TOPLEFT", 84, -32)
-	toast.name:SetWidth(320)
+	toast.name:SetPoint("TOPLEFT", 108, -38)
+	toast.name:SetWidth(340)
 	toast.name:SetTextColor(T("title"))
 	toast.description = MakeFont(toast, "GameFontDisableSmall", "")
-	toast.description:SetPoint("TOPLEFT", 84, -54)
-	toast.description:SetWidth(320)
+	toast.description:SetPoint("TOPLEFT", 108, -62)
+	toast.description:SetWidth(340)
 	toast.description:SetWordWrap(true)
-	toast.description:SetTextColor(T("textSoft"))
+	toast.description:SetTextColor(T("muted"))
 	toast.points = MakeFont(toast, "GameFontNormalSmall", "")
-	toast.points:SetPoint("BOTTOMRIGHT", -16, 12)
-	toast.points:SetTextColor(T("toastTitle"))
+	toast.points:SetPoint("TOPLEFT", 108, -84)
+	toast.points:SetTextColor(T("ok"))
 	toast:SetScript("OnUpdate", function(self, elapsed)
 		self.elapsed = (self.elapsed or 0) + elapsed
 		if self.elapsed < 0.35 then
 			self:SetAlpha(self.elapsed / 0.35)
-			self:SetPoint("TOP", UIParent, "TOP", 0, -108 + (1 - (self.elapsed / 0.35)) * 14)
+			self:SetPoint("TOP", UIParent, "TOP", 0, -100 + (1 - (self.elapsed / 0.35)) * 14)
 		elseif self.elapsed > 5.8 then
 			self:Hide()
 			UI.toastActive = nil
@@ -2781,7 +2852,7 @@ function UI:CreateToast()
 			end
 		else
 			self:SetAlpha(1)
-			self:SetPoint("TOP", UIParent, "TOP", 0, -108)
+			self:SetPoint("TOP", UIParent, "TOP", 0, -100)
 		end
 	end)
 	self.toast = toast
@@ -2789,22 +2860,13 @@ function UI:CreateToast()
 	self:StyleToast()
 end
 
--- Match toast accents to the active UI theme. Blizzard art hides the painted
--- accent/glow so the marble inset reads cleanly.
+-- Match toast accents to the active UI theme.
 function UI:StyleToast()
 	local toast = self.toast
 	if not toast then
 		return
 	end
 	local usesArt = IW.Theme:UsesArt()
-	if toast.accent then
-		if usesArt then
-			toast.accent:Hide()
-		else
-			toast.accent:Show()
-			toast.accent:SetColorTexture(T("toastTitle"))
-		end
-	end
 	if toast.glow then
 		if usesArt then
 			toast.glow:Hide()
@@ -2821,10 +2883,16 @@ function UI:StyleToast()
 		toast.name:SetTextColor(T("title"))
 	end
 	if toast.points then
-		toast.points:SetTextColor(T("toastTitle"))
+		toast.points:SetTextColor(T("ok"))
 	end
 	if toast.description then
-		toast.description:SetTextColor(T("textSoft"))
+		toast.description:SetTextColor(T("muted"))
+	end
+	-- Blizzard theme: restore panel chrome; painted themes stay flat gold-border.
+	if toast.iwBackdrop then
+		toast.iwBackdrop.flat = not usesArt
+		toast.iwBackdrop.variant = "panel"
+		StyleBackdrop(toast)
 	end
 end
 
@@ -2835,7 +2903,8 @@ function UI:PlayToast(definition)
 	self:StyleToast()
 	self.toast.name:SetText(definition.name or "Achievement")
 	self.toast.description:SetText(definition.description or "")
-	self.toast.points:SetText("+" .. tostring(definition.points or 10) .. " points")
+	local profileName = IW:ProfileName() or "Challenge"
+	self.toast.points:SetText(profileName .. "  ·  +" .. tostring(definition.points or 10) .. " points")
 	if self.toast.icon then
 		self.toast.icon:SetTexture(IW.Achievements and IW.Achievements:Texture(definition) or "Interface\\Icons\\INV_Misc_Trophy_Argent")
 	end
@@ -3120,6 +3189,21 @@ function UI:ApplyTheme()
 	if self.toast then
 		self:StyleToast()
 	end
+	-- Gold CTAs lose their accent colors when StyleBackdrop rebuilds them.
+	for index = 1, #self.themeFrames do
+		local frame = self.themeFrames[index]
+		if frame and frame.iwAccent then
+			if frame.IsEnabled and not frame:IsEnabled() then
+				frame:SetBackdropBorderColor(T("dim"))
+				frame:SetBackdropColor(T("buttonBg"))
+				if frame.label then
+					frame.label:SetTextColor(T("dim"))
+				end
+			else
+				StyleAccentButton(frame, false)
+			end
+		end
+	end
 	self:RefreshChanges()
 	-- SelectTab -> Refresh already refreshes the settings tab, HUD and an open
 	-- history window. Only update the settings labels directly when that path
@@ -3139,6 +3223,9 @@ function UI:RefreshLogo()
 	local path = IW:ProfileLogo()
 	if self.logo then
 		self.logo:SetTexture(path)
+	end
+	if self.overviewLogo then
+		self.overviewLogo:SetTexture(path)
 	end
 	if self.hudIcon then
 		self.hudIcon:SetTexture(path)

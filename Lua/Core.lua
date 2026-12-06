@@ -12,7 +12,7 @@ end
 _G.Ironward = IW
 
 IW.name = "Ironward"
-IW.version = "1.2.6"
+IW.version = "1.2.7"
 IW.media = "Interface\\AddOns\\" .. tostring(addonName) .. "\\Media\\"
 -- Community leaderboards that inspired this addon. Not a sponsor or affiliate.
 IW.WOWCHALLENGES_URL = "https://wowchallenges.com/"
@@ -28,7 +28,7 @@ IW.DB_DEFAULTS = {
 		alertSound = true,
 		banner = true,
 		chatAlerts = false,
-		theme = "blizzard",
+		theme = "ironward",
 		announceChat = false,
 		-- Emote/Say only fire from the settings Test announce click. Blizzard
 		-- blocks SendChatMessage from login/scan/level-up (no hardware event),

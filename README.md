@@ -6,9 +6,9 @@
 
 <p align="center"><strong>Challenge guard for WoW Retail.</strong></p>
 
-<p align="center">Version 1.2.6</p>
+<p align="center">Version 1.2.7</p>
 
-> **v1.2.6.** Above level 20, **Lock challenge** requires a clean rules check for the selected preset. Clean mid-level locks (e.g. Iron Team at 80 in whites) credit the ladder; unlocked alts still earn nothing. Feedback welcome on [Discord](https://discord.gg/wyGwzUSb6k) or [GitHub issues](https://github.com/Co2Noss/Ironward/issues).
+> **v1.2.7.** Hub, picker, HUD, and toast restyled to the charcoal + emerald site mockups. Above level 20, **Lock challenge** still needs a clean rules check. Feedback welcome on [Discord](https://discord.gg/wyGwzUSb6k) or [GitHub issues](https://github.com/Co2Noss/Ironward/issues).
 
 <p align="center">
   Pick a ruleset, lock it to the character, and Ironward watches gear, buffs, consumables, and content.<br>
@@ -19,16 +19,39 @@
 <p align="center">
   <a href="https://github.com/Co2Noss/Ironward"><img src="https://img.shields.io/github/stars/Co2Noss/Ironward?style=for-the-badge&label=GitHub%20Stars%20%E2%AD%90&logo=github&color=yellow" alt="GitHub Stars"></a>
   <a href="https://www.curseforge.com/wow/addons/ironward"><img src="https://cf.way2muchnoise.eu/full_1854308_Downloads.svg?badge_style=for_the_badge" alt="CurseForge Downloads"></a>
-  <a href="https://github.com/Co2Noss/Ironward/releases"><img src="https://img.shields.io/badge/version-1.2.6-2ecf6a?style=for-the-badge" alt="Version 1.2.6"></a>
+  <a href="https://github.com/Co2Noss/Ironward/releases"><img src="https://img.shields.io/badge/version-1.2.7-2ecf6a?style=for-the-badge" alt="Version 1.2.7"></a>
   <a href="https://discord.gg/wyGwzUSb6k"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join Discord"></a>
 </p>
 
-## What's new in 1.2.6
+## What's new in 1.2.7
 
-- **Lock gate at 20:** above level 20, **Lock challenge** stays disabled until the selected ruleset’s live checks pass (gear, buffs, professions, activities, healthstones). The picker lists blockers and has **Rescan**. Level 20 and below may still lock with soft warnings.
-- **Clean mid-level locks credit the ladder:** locking at 80 in legal gear awards tiers already reached instead of staying at 0 earned. Illegal kits get no backfill.
-- **No awards without a lock:** unlocked / Decide later characters still earn nothing; login repair clears false ladder credit for that character.
-- **Announce:** unlocks show the toast only; Emote/Say post from **Test announce** (Blizzard blocks addon chat without a click). Guild announce removed.
+- **Mockup chrome:** Ironward (Emerald) is charcoal + emerald with flat panels; new installs use it by default.
+- **Hub layout:** Active Challenge | Character on top, Activity Log | Control below; picker rows show ruleset logos.
+- **HUD + toast:** status under the challenge name; larger achievement toast with profile · points.
+- Still includes the 1.2.6 lock gate at 20 and clean mid-level ladder credit.
+
+## Screenshots
+
+<p align="center">
+  <img src="site/assets/hub-overview.png" alt="Ironward hub overview" width="720">
+</p>
+<p align="center"><em>Hub + floating status dashboard</em></p>
+
+<p align="center">
+  <img src="site/assets/challenge-picker.png" alt="Ironward challenge picker" width="560">
+  &nbsp;
+  <img src="site/assets/achievements.png" alt="Ironward achievements tab" width="560">
+</p>
+<p align="center"><em>Challenge picker · Achievements</em></p>
+
+<p align="center">
+  <img src="site/assets/status-hud.png" alt="Ironward status HUD" width="360">
+  &nbsp;
+  <img src="site/assets/toast.png" alt="Ironward achievement toast" width="400">
+</p>
+<p align="center"><em>Status dashboard · Achievement toast</em></p>
+
+More on the [project site](https://co2noss.github.io/Ironward/#screens). Regenerate with `python tools/render_site_shots.py`.
 
 ## Download
 

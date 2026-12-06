@@ -416,6 +416,16 @@ pre code { background: none; border: 0; padding: 0; color: var(--muted); white-s
   background: #0a0d10;
   image-rendering: -webkit-optimize-contrast;
 }
+.strip-shot-ui {
+  max-width: min(560px, 100%);
+  justify-self: end;
+}
+.strip-shot-ui img {
+  width: 100%;
+  border-radius: 12px;
+  background: #0a0d10;
+  box-shadow: 0 22px 50px -22px rgba(0, 0, 0, 0.85);
+}
 .strip-shot figcaption { font-size: 0.78rem; color: var(--muted); margin-top: 10px; }
 
 .h-small { font-size: 1.5rem; }
@@ -776,6 +786,7 @@ pre code { background: none; border: 0; padding: 0; color: var(--muted); white-s
   .hero-art .logo { width: min(260px, 72%); }
   [data-theme="light"] .hero-art::before { width: min(272px, 78%); }
   .strip-grid { grid-template-columns: 1fr; gap: 24px; }
+  .strip-shot-ui { justify-self: stretch; max-width: none; }
   .gallery { grid-template-columns: 1fr; }
   .split { grid-template-columns: 1fr; gap: 28px; }
   .footer-grid { grid-template-columns: 1fr 1fr; }

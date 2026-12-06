@@ -55,7 +55,7 @@
   <section class="hero">
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="eyebrow"><span class="pill">Version 1.2.6</span> Retail Midnight</p>
+        <p class="eyebrow"><span class="pill">Version 1.2.7</span> Retail Midnight</p>
         <h1>Ironward</h1>
         <p class="lede">
           Challenge guard for WoW Retail. Pick a ruleset and lock it — above level 20, Lock stays
@@ -100,9 +100,9 @@
           <li>Ten presets aligned with wowchallenges.com, plus Custom</li>
         </ul>
       </div>
-      <figure class="strip-shot strip-shot-badge">
-        <img src="assets/feat-legend.png" alt="Ironward Legend achievement badge" width="220" height="220">
-        <figcaption>Custom milestone art</figcaption>
+      <figure class="strip-shot strip-shot-ui">
+        <img src="assets/hub-overview.png" alt="Ironward hub overview with status dashboard" width="640" height="380">
+        <figcaption>Hub + status dashboard</figcaption>
       </figure>
     </div>
   </section>
@@ -188,9 +188,44 @@
   <section id="screens" class="section">
     <div class="wrap">
       <p class="eyebrow">In game</p>
-      <h2>Milestone art that earns a toast</h2>
-      <p class="muted" style="max-width: 62ch; margin-bottom: 1.5rem;">Achievement badges ship as TGA with transparent plates. Ladder tiers reuse the ruleset badge.</p>
-      <div class="gallery gallery-badges">
+      <h2>The hub, the picker, the toast</h2>
+      <p class="muted" style="max-width: 62ch; margin-bottom: 1.5rem;">
+        Scripted mockups from Ironward’s theme colors and real media — demo names only.
+        Achievement badges still ship as TGA with transparent plates.
+      </p>
+      <div class="gallery">
+        <figure class="shot">
+          <button type="button" class="shot-btn" data-src="assets/hub-overview.png" data-alt="Ironward hub overview with status dashboard">
+            <img src="assets/hub-overview.png" alt="Ironward hub overview with status dashboard" width="960" height="570">
+          </button>
+          <figcaption><strong>Hub + status dashboard</strong></figcaption>
+        </figure>
+        <figure class="shot">
+          <button type="button" class="shot-btn" data-src="assets/challenge-picker.png" data-alt="Ironward challenge picker with lock gate">
+            <img src="assets/challenge-picker.png" alt="Ironward challenge picker with lock gate" width="825" height="615">
+          </button>
+          <figcaption><strong>Challenge picker</strong> — Lock gated above level 20</figcaption>
+        </figure>
+        <figure class="shot">
+          <button type="button" class="shot-btn" data-src="assets/achievements.png" data-alt="Ironward achievements tab">
+            <img src="assets/achievements.png" alt="Ironward achievements tab" width="885" height="540">
+          </button>
+          <figcaption><strong>Achievements</strong></figcaption>
+        </figure>
+        <figure class="shot">
+          <button type="button" class="shot-btn" data-src="assets/status-hud.png" data-alt="Ironward floating status HUD">
+            <img src="assets/status-hud.png" alt="Ironward floating status HUD" width="640" height="280">
+          </button>
+          <figcaption><strong>Status dashboard</strong></figcaption>
+        </figure>
+        <figure class="shot">
+          <button type="button" class="shot-btn" data-src="assets/toast.png" data-alt="Ironward achievement toast">
+            <img src="assets/toast.png" alt="Ironward achievement toast" width="720" height="220">
+          </button>
+          <figcaption><strong>Achievement toast</strong></figcaption>
+        </figure>
+      </div>
+      <div class="gallery gallery-badges" style="margin-top: 2rem;">
         <figure class="shot">
           <button type="button" class="shot-btn" data-src="assets/feat-iron.png" data-alt="First Steps in Iron badge">
             <img src="assets/feat-iron.png" alt="First Steps in Iron badge" width="320" height="320">
@@ -216,7 +251,7 @@
           <figcaption><strong>Ironward Legend</strong></figcaption>
         </figure>
       </div>
-      <p class="muted" style="margin-top: 1rem;">Click a badge to see it full size.</p>
+      <p class="muted" style="margin-top: 1rem;">Click any shot to see it full size. Regenerate UI mockups with <code>python tools/render_site_shots.py</code>.</p>
     </div>
   </section>
 
@@ -225,13 +260,13 @@
       <p class="eyebrow">Look</p>
       <h2>The hub can wear six looks</h2>
       <p class="muted" style="max-width: 62ch; margin-bottom: 1.5rem;">
-        Blizzard Dragonflight is the default — real panel chrome, rock fill, recessed insets.
-        Switch to Ironward emerald, ElvUI, RealUI, GW2UI, or EllesmereUI. Auto follows a loaded UI addon.
+        Ironward (Emerald) is the default — charcoal panels, emerald accents, flat 1px chrome.
+        Switch to Blizzard Dragonflight art, ElvUI, RealUI, GW2UI, or EllesmereUI. Auto follows a loaded UI addon.
         Themes apply instantly; the achievement toast follows too.
       </p>
       <div class="cards">
+        <article class="card"><h3>Ironward</h3><p>Charcoal + emerald flat panels — the look in the mockups above.</p></article>
         <article class="card"><h3>Blizzard</h3><p>Metal window, marble insets, native tooltip HUD.</p></article>
-        <article class="card"><h3>Ironward</h3><p>Near-black emerald panels and green accents.</p></article>
         <article class="card"><h3>ElvUI</h3><p>Flat dark panels with a bright blue edge.</p></article>
         <article class="card"><h3>RealUI</h3><p>Cool grey-blue panels and soft blue titles.</p></article>
         <article class="card"><h3>GW2UI</h3><p>Warm brown panels with gold highlights.</p></article>
