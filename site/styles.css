@@ -217,7 +217,12 @@ pre code { background: none; border: 0; padding: 0; color: var(--muted); white-s
   font-size: 1.05rem;
 }
 .brand:hover { color: var(--text); }
-.brand img { animation: well-glow 3.6s ease-in-out infinite; }
+.brand img {
+  border-radius: 50%;
+  /* Static mark — animated drop-shadow softens the fine metal edges. */
+  filter: drop-shadow(0 0 4px rgba(99, 226, 211, 0.25));
+  image-rendering: -webkit-optimize-contrast;
+}
 
 .nav-links {
   display: flex;
@@ -321,46 +326,21 @@ pre code { background: none; border: 0; padding: 0; color: var(--muted); white-s
   inset: 8% 10%;
   background: radial-gradient(circle at 50% 42%, rgba(99, 226, 211, 0.45), rgba(230, 191, 111, 0.16) 42%, transparent 70%);
   filter: blur(30px);
+  opacity: 0.55;
   animation: well-wash 3.6s ease-in-out infinite;
+  pointer-events: none;
 }
 .hero-art .logo {
   position: relative;
   width: min(360px, 78%);
+  /* Keep the mark crisp — animated drop-shadow filters blur fine metal edges. */
+  filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.55));
   image-rendering: -webkit-optimize-contrast;
-  animation: well-glow-hero 3.6s ease-in-out infinite;
-}
-.brand img {
-  border-radius: 8px;
-  image-rendering: -webkit-optimize-contrast;
-}
-
-@keyframes well-glow {
-  0%, 100% {
-    filter: drop-shadow(0 0 3px rgba(99, 226, 211, 0.35)) drop-shadow(0 0 8px rgba(230, 191, 111, 0.2));
-  }
-  50% {
-    filter: drop-shadow(0 0 7px rgba(99, 226, 211, 0.9)) drop-shadow(0 0 14px rgba(230, 191, 111, 0.45));
-  }
 }
 
 @keyframes well-wash {
   0%, 100% { opacity: 0.4; transform: scale(0.94); }
   50% { opacity: 1; transform: scale(1.08); }
-}
-
-@keyframes well-glow-hero {
-  0%, 100% {
-    filter:
-      drop-shadow(0 18px 28px rgba(0, 0, 0, 0.55))
-      drop-shadow(0 0 12px rgba(99, 226, 211, 0.4))
-      drop-shadow(0 0 22px rgba(230, 191, 111, 0.22));
-  }
-  50% {
-    filter:
-      drop-shadow(0 18px 28px rgba(0, 0, 0, 0.55))
-      drop-shadow(0 0 24px rgba(99, 226, 211, 0.9))
-      drop-shadow(0 0 40px rgba(230, 191, 111, 0.5));
-  }
 }
 
 /* ---------- strip band ---------- */
