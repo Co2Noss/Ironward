@@ -25,11 +25,11 @@ Ironward is a World of Warcraft **Retail** addon for self-imposed challenge runs
 
 ### CurseForge
 
-Download the latest release from this repository, or install through the CurseForge app (project ID `1854308`) once the listing is available.
+Download the [latest release](https://github.com/Co2Noss/Ironward/releases/latest) from this repository, or install through the CurseForge app (project ID `1854308`) once the listing is available.
 
 ### Manual
 
-1. Download the latest release zip.
+1. Download the [latest release zip](https://github.com/Co2Noss/Ironward/releases/latest).
 2. Extract it so the addon lives at `World of Warcraft\_retail_\Interface\AddOns\Ironward\`.
 3. The folder must contain `Ironward.toc` directly. Restart the client or type `/reload`.
 
