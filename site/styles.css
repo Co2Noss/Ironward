@@ -26,6 +26,8 @@
   --wash-2: rgba(230, 191, 111, 0.07);
   --shot-frame: #000;
   --shadow: rgba(0, 0, 0, 0.55);
+  --logo-shadow: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.55));
+  --brand-mark-shadow: drop-shadow(0 0 4px rgba(99, 226, 211, 0.25));
   --radius: 10px;
   --wrap: 1120px;
 }
@@ -57,6 +59,9 @@
   --wash-2: rgba(184, 137, 46, 0.10);
   --shot-frame: #0a0d10;
   --shadow: rgba(21, 32, 38, 0.18);
+  /* Seal is painted for dark UIs — keep it crisp on light pages. */
+  --logo-shadow: drop-shadow(0 10px 18px rgba(15, 32, 40, 0.2));
+  --brand-mark-shadow: none;
 }
 
 * { box-sizing: border-box; }
@@ -220,8 +225,14 @@ pre code { background: none; border: 0; padding: 0; color: var(--muted); white-s
 .brand img {
   border-radius: 50%;
   /* Static mark — animated drop-shadow softens the fine metal edges. */
-  filter: drop-shadow(0 0 4px rgba(99, 226, 211, 0.25));
+  filter: var(--brand-mark-shadow);
   image-rendering: -webkit-optimize-contrast;
+}
+[data-theme="light"] .brand img,
+[data-theme="light"] .footer .brand img {
+  /* Tiny slate disc so the dark seal does not fringe on pale chrome. */
+  background: #10161b;
+  box-shadow: 0 1px 2px rgba(15, 32, 40, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 
 .nav-links {
@@ -344,6 +355,7 @@ pre code { background: none; border: 0; padding: 0; color: var(--muted); white-s
   opacity: 0.55;
   animation: well-wash 3.6s ease-in-out infinite;
   pointer-events: none;
+  z-index: 0;
 }
 .hero-art .logo {
   position: relative;
@@ -351,8 +363,28 @@ pre code { background: none; border: 0; padding: 0; color: var(--muted); white-s
   height: auto;
   max-width: 100%;
   /* Keep the mark crisp — animated drop-shadow filters blur fine metal edges. */
-  filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.55));
+  filter: var(--logo-shadow);
   image-rendering: -webkit-optimize-contrast;
+  z-index: 1;
+}
+/* Dark fantasy seal needs a dark plate on light pages or the rim fringes. */
+[data-theme="light"] .hero-art::before {
+  content: "";
+  position: absolute;
+  width: min(352px, 96%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 40%, #243039 0%, #141b21 58%, #0c1014 76%, transparent 78%);
+  box-shadow:
+    0 16px 36px rgba(15, 32, 40, 0.22),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  pointer-events: none;
+  z-index: 0;
+}
+[data-theme="light"] .hero-art .glow {
+  opacity: 0.28;
+  background: radial-gradient(circle at 50% 42%, rgba(46, 180, 120, 0.28), rgba(184, 137, 46, 0.1) 42%, transparent 70%);
 }
 
 @keyframes well-wash {
@@ -742,6 +774,7 @@ pre code { background: none; border: 0; padding: 0; color: var(--muted); white-s
   .hero-grid { grid-template-columns: 1fr; gap: 32px; }
   .hero-art { order: -1; }
   .hero-art .logo { width: min(260px, 72%); }
+  [data-theme="light"] .hero-art::before { width: min(272px, 78%); }
   .strip-grid { grid-template-columns: 1fr; gap: 24px; }
   .gallery { grid-template-columns: 1fr; }
   .split { grid-template-columns: 1fr; gap: 28px; }
@@ -1004,5 +1037,5 @@ pre code { background: none; border: 0; padding: 0; color: var(--muted); white-s
   html { scroll-behavior: auto; }
   .btn, .card, .shot-btn, .demo-face { transition: none; }
   .brand img, .hero-art .logo, .hero-art .glow { animation: none; }
-  .hero-art .logo { filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.55)); }
+  .hero-art .logo { filter: var(--logo-shadow); }
 }
