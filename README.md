@@ -133,7 +133,7 @@ The workflow:
 - uploads the zip to CurseForge project `1854308` using the `CF_API_KEY` repository secret;
 - creates a GitHub release with the zip attached and the matching changelog section.
 
-Run the workflow manually from the Actions tab to retry a CurseForge upload without creating a GitHub release. The CurseForge token is an author API token and is never stored in the repository.
+Run the workflow manually from the Actions tab for a package-only dry run. Set the `publish` input to `true` to retry the CurseForge upload; a manual run never creates a GitHub release. The CurseForge token is an author API token and is never stored in the repository.
 
 ## Feedback
 
