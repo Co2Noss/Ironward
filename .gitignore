@@ -1,0 +1,12 @@
+# Local tooling and chat attachments
+.freebuff/
+.cloud-attachments/
+
+# Release packaging
+dist/
+*.zip
+
+# OS clutter
+.DS_Store
+Thumbs.db
+desktop.ini

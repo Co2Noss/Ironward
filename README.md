@@ -1,0 +1,140 @@
+# Ironward
+
+Ironward is a World of Warcraft **Retail** addon for self-imposed challenge runs. Pick a ruleset and Ironward watches the gear you equip, the buffs and consumables you use, and the content you enter. Warnings reach you in chat and on screen before a shortcut turns into a broken run, and one hub keeps the rules, upgrades, achievements, and history together.
+
+## Highlights
+
+- **Seven rulesets:** Iron Man, Green Man, Tin Man, Pacifist, Working Man, Bloodthirsty, and a fully configurable Custom ruleset.
+- **Rulesets are per character.** Each character chooses its own challenge; the account shares the achievements.
+- **Account-wide achievements.** Every character on every realm fills one list, and earned cards show which character earned them.
+- **81 achievements**, including a nine-step level 10-90 ladder for each of the seven rulesets (63 ladder achievements).
+- **Characters dashboard** with level, level cap, rested XP, ruleset, class, realm, and last-seen time for every Ironward character.
+- **Gear guidance:** slot-by-slot scanning, safe-upgrade tooltips, a wishlist, and a filter for the slots that need attention.
+- **Mini-HUD and minimap button** showing the active ruleset, weakest slot, and warning count.
+- **Changes tab** with the version history, also mirrored in [CHANGELOG.md](CHANGELOG.md).
+- **Auctionator support** is optional; nothing else is required.
+
+## Requirements
+
+- World of Warcraft Retail, Interface `120105`.
+- No required libraries. Auctionator is an optional dependency for auction price hints.
+
+## Installation
+
+### CurseForge
+
+Install **Ironward** (project ID `1854308`) through the CurseForge app, or download a release from this repository.
+
+### Manual
+
+1. Download the latest release zip.
+2. Extract it so the addon lives at `World of Warcraft\_retail_\Interface\AddOns\Ironward\`.
+3. The folder must contain `Ironward.toc` directly. Restart the client or type `/reload`.
+
+## Quick start
+
+1. Type `/iw` (or `/ironward`) to open the hub.
+2. Open **Rules & Settings**, choose a ruleset, and confirm it for this character.
+3. Play normally. Ironward scans equipment, buffs, and activities and warns you about violations.
+4. Use **Gear Upgrades** to see what each slot needs and **Achievements** to follow the run.
+5. If the window ends up off screen, `/iw reset` restores its position and scale.
+
+Switching rulesets on a character is allowed, but ladder credit starts at the level the new ruleset was first played. Tiers reached on the old ruleset do not backfill the new one.
+
+## Rulesets
+
+| Ruleset | Gear | Allowed | Blocked |
+| --- | --- | --- | --- |
+| **Iron Man** | White and grey only | Soloing and questing | Groups, dungeons, raids, scenarios, PvP, professions, food, potions |
+| **Green Man** | Green (Uncommon) or lower; no gems, sockets, or enchants | Soloing and questing; a green item must be equipped before level 20 | Groups, dungeons, raids, scenarios, PvP, professions, food, potions |
+| **Tin Man** | White and grey only; no sockets, gems, or enchants | Soloing and questing | Groups, dungeons, raids, scenarios, PvP, professions, food, potions |
+| **Pacifist** | White and grey only | Professions, soloing and questing | Killing blows, groups, dungeons, raids, scenarios, PvP, food, potions |
+| **Working Man** | Green or lower | Professions, food, potions, soloing and questing | Groups, dungeons, raids, scenarios, PvP |
+| **Bloodthirsty** | Green or lower | PvP, groups, dungeons, professions, food, potions, healthstones | Raids, scenarios |
+| **Custom** | Configurable quality cap | Configurable activities | Configurable activities |
+
+The Rules & Settings tab explains exactly what the active preset enforces and lets Custom set its own quality cap and activity permissions.
+
+## Achievements
+
+Achievement records are account-wide (`IronwardDB.achievements`), so alts on different realms and rulesets contribute to the same list. The ruleset and its ladder credit stay on the character (`IronwardCharDB`).
+
+- Each of the seven rulesets has level milestones at 10, 20, 30, 40, 50, 60, 70, 80, and 90, worth 5 to 60 points.
+- A ladder tier counts only when the character crosses that level while the ruleset is active. Reaching 90 on one ruleset and then switching does not award the other rulesets' ladders.
+- On the first load after 1.2.0, tiers already reached on the character's current ruleset are credited once.
+- The remaining achievements cover close calls, no-death runs, gold, professions, and other milestones. Four old generic level milestones live in the **Legacy** category.
+- **Rescan** re-checks the current character; **Reset all** clears the account's earned history and re-awards anything the current character still qualifies for.
+
+## Characters dashboard
+
+The **Characters** tab records every character that has logged in with Ironward loaded. It shows the current character first, then the rest by level, with class colour, level and cap, rested XP, ruleset, and last seen. Level and rested XP are snapshots from each character's last session, so an alt's rested bar updates the next time you log into it. Characters only appear after logging in with this version.
+
+## Saved variables
+
+| Variable | Scope | Contents |
+| --- | --- | --- |
+| `IronwardDB` | Account | Settings, window position, earned achievements, character records, changelog seen |
+| `IronwardCharDB` | Per character | Ruleset, custom rules, ladder credit, log, wishlist, stats, flags, HUD position |
+
+## Commands
+
+| Command | Action |
+| --- | --- |
+| `/iw` or `/ironward` | Open or close the hub |
+| `/iw reset` | Restore the hub's position and scale |
+
+Everything else is a toggle in the hub.
+
+## Repository layout
+
+```
+Ironward.toc              Addon manifest and load order
+Lua/Core.lua              Saved variables, events, warnings, commands
+Lua/Profiles.lua          Built-in rulesets
+Lua/Rules.lua             Rule checks and scanning
+Lua/Achievements.lua      Definitions, account-wide records, ladder credit
+Lua/Upgrades.lua          Upgrade and wishlist logic
+Lua/Changelog.lua         In-game version history
+Lua/UI.lua                Hub, tabs, HUD, minimap button, banners
+Media/                    Branding and ruleset badges
+CHANGELOG.md              Repository changelog
+.github/workflows/        Packaging and release automation
+```
+
+The folder name must be `Ironward` so the TOC filename and texture paths match.
+
+## Development
+
+There is no build step: the Lua files are loaded directly from `Ironward.toc`. For live testing, keep this repository checked out at `Interface\AddOns\Ironward` (a directory junction works too) and use `/reload` after edits.
+
+Before committing, make sure every file parses with Lua 5.1/LuaJIT:
+
+```sh
+for f in Lua/*.lua; do luajit -e "assert(loadfile('$f'))" || exit 1; done
+```
+
+## Releasing
+
+Releases are automated by [`.github/workflows/release.yml`](.github/workflows/release.yml).
+
+1. Bump the version in `Ironward.toc`, `Lua/Core.lua`, `Lua/Changelog.lua`, and `CHANGELOG.md`.
+2. Commit and push `main`.
+3. Tag and push the tag:
+
+   ```sh
+   git tag -a v1.2.0 -m "Ironward 1.2.0"
+   git push origin main --tags
+   ```
+
+The workflow:
+
+- checks that the tag matches `## Version:` in `Ironward.toc`;
+- packages `Ironward/` with the TOC, `Lua/`, and `Media/`;
+- uploads the zip to CurseForge project `1854308` using the `CF_API_KEY` repository secret;
+- creates a GitHub release with the zip attached and the matching changelog section.
+
+Run the workflow manually from the Actions tab to retry a CurseForge upload without creating a GitHub release. The CurseForge token is an author API token and is never stored in the repository.
+
+## Feedback
+
+Open an issue on [GitHub](https://github.com/Co2Noss/Ironward). When reporting an addon error, enable `/console scriptErrors 1`, reproduce it, and include the full error and your Interface version.
