@@ -21,6 +21,14 @@ def is_canvas_gray(r: int, g: int, b: int, br: float, bg: float, bb: float) -> b
 	return dr < 30 and dg < 30 and db < 30 and chroma < 16
 
 
+def is_studio_green_bloom(r: int, g: int, b: int) -> bool:
+	"""Soft green spill on the flat plate outside the seal — not emerald gem / vines."""
+	if g < 55:
+		return False
+	gap = g - max(r, b)
+	return gap >= 10 and r < 120 and b < 120
+
+
 def knockout(path: Path, out_path: Path, size: int = 1024) -> Path:
 	im = Image.open(path).convert("RGBA")
 	w, h = im.size
@@ -35,28 +43,26 @@ def knockout(path: Path, out_path: Path, size: int = 1024) -> Path:
 	bb = sum(p[2] for p in samples) / 4
 	px = im.load()
 	cx, cy = w / 2, h / 2
-	radius = min(w, h) * 0.485
+	half = min(w, h) / 2
+	# Knock out plate/bloom outside the seal; never crop arched title or banner.
+	bloom_radius = half * 0.82
 
 	for y in range(h):
 		for x in range(w):
 			r, g, b, a = px[x, y]
 			dist = math.hypot(x - cx, y - cy)
-			if dist > radius + 2:
-				px[x, y] = (0, 0, 0, 0)
-				continue
 			if is_canvas_gray(r, g, b, br, bg, bb):
 				px[x, y] = (0, 0, 0, 0)
 				continue
-			if dist > radius - 1.5:
-				t = max(0.0, min(1.0, (radius + 2 - dist) / 3.5))
-				px[x, y] = (r, g, b, int(a * t))
+			if dist > bloom_radius and is_studio_green_bloom(r, g, b):
+				px[x, y] = (0, 0, 0, 0)
 
 	bbox = im.getbbox()
 	if bbox:
 		im = im.crop(bbox)
 
 	side = max(im.size)
-	pad = max(4, int(side * 0.04))
+	pad = max(8, int(side * 0.10))
 	canvas = Image.new("RGBA", (side + pad * 2, side + pad * 2), (0, 0, 0, 0))
 	ox = (canvas.size[0] - im.size[0]) // 2
 	oy = (canvas.size[1] - im.size[1]) // 2
@@ -69,6 +75,8 @@ def knockout(path: Path, out_path: Path, size: int = 1024) -> Path:
 
 def main() -> None:
 	candidates = [
+		ASSETS
+		/ "Gemini_Generated_Image_sz6tvtsz6tvtsz6t-4ac343e3-50dc-4c64-9d2c-af6680b1e7ea.jpg",
 		ASSETS / "Gemini_Generated_Image_qzgm5cqzgm5cqzgm-3c55fe78-d4b0-420f-a443-c4efeac8c4ea.jpg",
 		ASSETS / "ironward-curseforge-logo.jpg",
 		ASSETS / "Gemini_Generated_Image_qzgm5cqzgm5cqzgm-934c24fe-7eb0-4ccd-a014-0a94493043c4.jpg",
