@@ -16,6 +16,19 @@ Changelog.kinds = {
 
 Changelog.entries = {
 	{
+		version = "1.2.1",
+		date = "2026-12-06",
+		title = "Interface 12.2.0 and upgrade level checks",
+		notes = {
+			{ kind = "new", text = "UI themes: the hub uses the standard Blizzard Dragonflight look by default, drawn with Blizzard's own panel art (metal border, rock background, top highlight, recessed panels). Ironward, ElvUI, RealUI and GW2UI palettes are under Rules & Settings, and Auto matches a loaded ElvUI, RealUI or GW2UI. Applying a theme needs a /reload, and the hub header is laid out to clear the new title bar and inset border." },
+			{ kind = "changed", text = "The TOC now supports Interface 120107 and 120200." },
+			{ kind = "changed", text = "Upgrade suggestions check the live bag, Auction House, or tooltip link, so a scaled item's real required level is used instead of its base item's." },
+			{ kind = "changed", text = "Wishlist records keep the required level and item link, and upgrade history marks entries above the character's level." },
+			{ kind = "fix", text = "Thrifty Survivor now counts green upgrades bought at the Auction House or a vendor: the purchase itself is recorded, so the Gear tab's Track button is no longer required." },
+			{ kind = "changed", text = "The Gear tab names where suggestions come from (item catalog, bags, open Auction House page, item links) and the button now reads Scan bags & AH. TSM auction data is not read." },
+		},
+	},
+	{
 		version = "1.2.0",
 		date = "2026-12-06",
 		title = "Account-wide achievements and characters dashboard",

@@ -12,7 +12,7 @@ end
 _G.Ironward = IW
 
 IW.name = "Ironward"
-IW.version = "1.2.0"
+IW.version = "1.2.1"
 IW.media = "Interface\\AddOns\\" .. tostring(addonName) .. "\\Media\\"
 IW.modules = {}
 IW.handlers = {}
@@ -26,6 +26,7 @@ IW.DB_DEFAULTS = {
 		alertSound = true,
 		banner = true,
 		toastStyle = "gold",
+		theme = "blizzard",
 		announceGuild = false,
 		announceChat = false,
 		auctionator = true,

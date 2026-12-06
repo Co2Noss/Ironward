@@ -1,8 +1,11 @@
 # Ironward
 
 [![Release](https://github.com/Co2Noss/Ironward/actions/workflows/release.yml/badge.svg)](https://github.com/Co2Noss/Ironward/actions/workflows/release.yml)
+[![Discord](https://img.shields.io/badge/Discord-Join%20the%20Ironward%20Discord-5865F2?logo=discord&logoColor=white)](https://discord.gg/wyGwzUSb6k)
 
 Ironward is a World of Warcraft **Retail** addon for self-imposed challenge runs. Pick a ruleset and Ironward watches the gear you equip, the buffs and consumables you use, and the content you enter. Warnings reach you in chat and on screen before a shortcut turns into a broken run, and one hub keeps the rules, upgrades, achievements, and history together.
+
+For support and feedback, join the [Ironward Discord](https://discord.gg/wyGwzUSb6k).
 
 ## Highlights
 
@@ -13,6 +16,7 @@ Ironward is a World of Warcraft **Retail** addon for self-imposed challenge runs
 - **Characters dashboard** with level, level cap, rested XP, ruleset, class, realm, and last-seen time for every Ironward character.
 - **Gear guidance:** slot-by-slot scanning, safe-upgrade tooltips with live item-link required-level checks, a wishlist, and a filter for the slots that need attention.
 - **Mini-HUD and minimap button** showing the active ruleset, weakest slot, and warning count.
+- **UI themes:** Blizzard Dragonflight by default, with Ironward, ElvUI, RealUI and GW2UI palettes and an Auto option that follows a loaded UI addon.
 - **Changes tab** with the version history, also summarized in [CHANGELOG.md](CHANGELOG.md).
 - **Auctionator support** is optional; nothing else is required.
 
@@ -25,7 +29,7 @@ Ironward is a World of Warcraft **Retail** addon for self-imposed challenge runs
 
 ### CurseForge
 
-Download the [latest release](https://github.com/Co2Noss/Ironward/releases/latest) from this repository, or install through the CurseForge app (project ID `1854308`) once the listing is available.
+Install through the CurseForge app (project ID `1854308`), or download the [latest release](https://github.com/Co2Noss/Ironward/releases/latest) from this repository.
 
 ### Manual
 
@@ -67,6 +71,10 @@ Achievement records are account-wide (`IronwardDB.achievements`), so alts on dif
 - The remaining achievements cover close calls, no-death runs, gold, professions, and other milestones. Four old generic level milestones live in the **Legacy** category.
 - **Rescan** re-checks the current character; **Reset all** clears the account's earned history and re-awards anything the current character still qualifies for.
 
+## UI themes
+
+Ironward uses the standard Blizzard Dragonflight look by default: the hub and its panels are drawn with Blizzard's own frame art (the metal window border, rock background, top highlight and recessed content panels used by the Blizzard panel templates), and the mini-HUD and achievement toast use the native tooltip chrome. **Rules & Settings → UI theme** chooses another palette: Ironward (emerald), ElvUI, RealUI or GW2UI. Those presets use painted backdrops instead, so they stay flat and close to their host UI. **Auto** matches whichever of those UI addons is loaded. The setting is account-wide and applies after `/reload`.
+
 ## Characters dashboard
 
 The **Characters** tab records every character that has logged in with Ironward loaded. It shows the current character first, then the rest by level, with class colour, level and cap, rested XP, ruleset, and last seen. Level and rested XP are snapshots from each character's last session, so an alt's rested bar updates the next time you log into it. Characters only appear after logging in with this version.
@@ -92,6 +100,7 @@ Everything else is a toggle in the hub.
 ```
 Ironward.toc              Addon manifest and load order
 Lua/Core.lua              Saved variables, events, warnings, commands
+Lua/Theme.lua             Theme palettes, Blizzard panel art and backdrops
 Lua/Profiles.lua          Built-in rulesets
 Lua/Rules.lua             Rule checks and scanning
 Lua/Achievements.lua      Definitions, account-wide records, ladder credit
@@ -137,8 +146,10 @@ The workflow:
 
 Every publication run must be a tag: the workflow refuses to upload or create a release from a branch. Run the workflow manually on `main` for a package-only dry run. To retry a CurseForge upload, dispatch the workflow against the release tag; the API does not deduplicate files, so delete a duplicate in the author dashboard if an earlier attempt actually succeeded. The CurseForge token is an author API token and is never stored in the repository.
 
-## Feedback
+The CurseForge project description is maintained in [`curseforge.md`](curseforge.md). CurseForge has no description API, so paste that file into the project's **Description** field when it changes; the Discord invite is included there for support and feedback.
 
-Need help with a run or hit a bug? Join the [Ironward Discord](https://discord.gg/wyGwzUSb6k) for support.
+## Support & feedback
+
+Need help with a run, found a bug, or want to suggest a change? Join the [Ironward Discord](https://discord.gg/wyGwzUSb6k) for support and feedback.
 
 You can also open an issue on [GitHub](https://github.com/Co2Noss/Ironward). When reporting an addon error, enable `/console scriptErrors 1`, reproduce it, and include the full error and your Interface version.

@@ -142,10 +142,21 @@ jobs:
             --arg changelog "$(cat changelog.md)" \
             '{displayName: $name, changelog: $changelog, changelogType: "markdown", releaseType: "release"}')"
 
-          major=$((INTERFACE / 10000))
-          minor=$(((INTERFACE % 10000) / 100))
-          patch=$((INTERFACE % 100))
-          game_version="$major.$minor.$patch"
+          game_versions=()
+          for interface in ${INTERFACE//,/ }; do
+            if ! [[ "$interface" =~ ^[0-9]+$ ]]; then
+              echo "::error::Invalid Interface value '$interface' in Ironward.toc."
+              exit 1
+            fi
+            major=$((interface / 10000))
+            minor=$(((interface % 10000) / 100))
+            patch=$((interface % 100))
+            game_versions+=("$major.$minor.$patch")
+          done
+          if [ "${#game_versions[@]}" -eq 0 ]; then
+            echo "::error::No Interface versions found in Ironward.toc."
+            exit 1
+          fi
 
           if ! curl -fsS -H "X-Api-Token: $CF_API_KEY" \
             "https://wow.curseforge.com/api/game/versions" -o versions.json; then
@@ -153,16 +164,25 @@ jobs:
             exit 1
           fi
 
-          version_id="$(jq -r --arg name "$game_version" \
-            '(map(select(.name == $name)) | .[0].id) // empty' versions.json)"
-          if [ -z "$version_id" ]; then
-            echo "::error::CurseForge has no game version named $game_version. Add the version in the author dashboard or wait for CurseForge to list it, then retry."
+          version_ids=()
+          for game_version in "${game_versions[@]}"; do
+            version_id="$(jq -r --arg name "$game_version" \
+              '(map(select(.name == $name)) | .[0].id) // empty' versions.json)"
+            if [ -z "$version_id" ]; then
+              echo "::warning::CurseForge has no game version named $game_version; it will not be tagged on this file."
+            else
+              version_ids+=("$version_id")
+              echo "Pinned CurseForge game version $game_version (ID $version_id)."
+            fi
+          done
+          if [ "${#version_ids[@]}" -eq 0 ]; then
+            echo "::error::None of the TOC interface versions exist in CurseForge."
             exit 1
           fi
-          echo "Pinned CurseForge game version $game_version (ID $version_id)."
 
-          metadata="$(jq -c --argjson id "$version_id" \
-            '. + {gameVersions: [$id]}' <<< "$metadata")"
+          ids_json="$(printf '%s\n' "${version_ids[@]}" | jq -R 'tonumber' | jq -s -c '.')"
+          metadata="$(jq -c --argjson ids "$ids_json" \
+            '. + {gameVersions: $ids}' <<< "$metadata")"
 
           status="$(curl -sS --retry 3 --retry-delay 5 \
             -o response.json -w '%{http_code}' \

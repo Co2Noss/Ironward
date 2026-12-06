@@ -353,8 +353,12 @@ function Rules:ScanGear()
 				if not usable and reason then
 					AddGearWarning(slot.id, info, "class", "DISALLOWED: " .. reason, keep, state)
 				end
-				if info.reqLevel > level then
-					AddGearWarning(slot.id, info, "level", "DISALLOWED: requires level " .. info.reqLevel .. ".", keep, state)
+				local required = info.reqLevel or 0
+				if IW.Upgrades and IW.Upgrades.GetRequiredLevel then
+					required = IW.Upgrades:GetRequiredLevel(info)
+				end
+				if required > level then
+					AddGearWarning(slot.id, info, "level", "DISALLOWED: requires level " .. required .. ".", keep, state)
 				end
 				if info.quality > maxQuality then
 					AddGearWarning(slot.id, info, "quality",

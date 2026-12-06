@@ -2,6 +2,23 @@
 
 All notable changes to Ironward. The in-game **Changes** tab carries the same release highlights.
 
+## [1.2.1] - 2026-12-06
+
+### New
+
+- UI themes: the hub now uses the standard Blizzard Dragonflight look by default, drawn with Blizzard's own panel art (metal window border, rock background, top highlight, recessed content panels) instead of a tinted tooltip border. **Rules & Settings** also offers Ironward, ElvUI, RealUI and GW2UI palettes, plus an Auto option that matches a loaded ElvUI, RealUI or GW2UI. Applying a theme needs a `/reload`. The hub header and panel titles are laid out to clear the new title bar and inset border.
+
+### Changed
+
+- The TOC now supports Interface `120107` and `120200`.
+- Upgrade suggestions check the live bag, Auction House, or tooltip link, so a scaled item's real required level is used instead of its base item's.
+- Wishlist records keep the required level and item link, and upgrade history marks entries above the character's level.
+- The Gear tab names where its suggestions come from (item catalog, bags, the open Auction House page, item links) and the button now reads **Scan bags & AH**. TSM auction data is not read.
+
+### Fixed
+
+- Thrifty Survivor now counts green upgrades bought at the Auction House or a vendor. The purchase itself is recorded, so the Gear tab's **Track AH** button is no longer required.
+
 ## [1.2.0] - 2026-12-06
 
 ### New
