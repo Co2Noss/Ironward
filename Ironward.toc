@@ -1,8 +1,8 @@
 ## Interface: 120107, 120200
 ## Title: Ironward
-## Notes: Challenge guard, safe upgrade tooltips, custom achievements, and a full control hub.
+## Notes: Challenge guard for wowchallenges runs. Lock a ruleset (clean check required above level 20), then watch gear, buffs, and content with upgrades and achievements.
 ## Author: Ironward
-## Version: 1.2.5
+## Version: 1.2.6
 ## SavedVariables: IronwardDB
 ## SavedVariablesPerCharacter: IronwardCharDB
 ## OptionalDeps: Auctionator, EllesmereUI, ElvUI, RealUI, GW2UI

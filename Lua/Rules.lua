@@ -525,13 +525,15 @@ function Rules:ScanGear()
 	IW.charDB.flags = IW.charDB.flags or {}
 	IW.charDB.flags.greenCount = greenCount
 	IW.charDB.flags.illegalCount = illegal
-	if IW.Upgrades then
+	if IW.Upgrades and not IW.lockEval then
 		IW.Upgrades:CheckEquipped()
 	end
-	if IW.Achievements then
+	if IW.Achievements and not IW.lockEval then
 		IW.Achievements:Update()
 	end
-	IW:UpdateUI()
+	if not IW.lockEval then
+		IW:UpdateUI()
+	end
 end
 
 function Rules:QueueScan()
@@ -593,7 +595,9 @@ function Rules:CheckActivities()
 	-- still counts. Battlegrounds and arenas stay gated by allowPvP above.
 	IW:ClearWarning("activity:warmode", true)
 	IW:ClearWarnings("activity:", keep)
-	IW:UpdateUI()
+	if not IW.lockEval then
+		IW:UpdateUI()
+	end
 end
 
 function Rules:QueueActivityCheck()
@@ -717,7 +721,9 @@ function Rules:ScanBuffs()
 	end
 	IW:ClearWarnings("buff:", keep)
 	IW.state.buffBreaches = seen
-	IW:UpdateUI()
+	if not IW.lockEval then
+		IW:UpdateUI()
+	end
 end
 
 function Rules:QueueBuffScan()
@@ -994,9 +1000,90 @@ function Rules:CheckAll()
 	self:ScanBuffs()
 	self:CheckProfessions()
 	self:CheckHealthstone()
-	if IW.Achievements then
+	if IW.Achievements and not IW.lockEval then
 		IW.Achievements:Update()
 	end
+end
+
+-- Dry-run the selected preset's live rules without locking, alerting, or
+-- awarding. Used by the challenge picker above LOCK_GATE_LEVEL.
+function Rules:EvaluateLockEligibility(profileKey)
+	local profile = IW.Profiles and IW.Profiles:Get(profileKey)
+	local level = IW:PlayerLevel() or 0
+	local report = {
+		profileKey = profileKey,
+		profileName = profile and profile.name or tostring(profileKey or "?"),
+		level = level,
+		gateLevel = IW.LOCK_GATE_LEVEL or 20,
+		blockers = {},
+		blocked = false,
+		ok = true,
+	}
+	if not IW.initialized or not IW.charDB or not profile then
+		report.ok = false
+		report.blockers[1] = "Challenge rules could not be evaluated."
+		report.blocked = IW:LockRequiresCleanRules()
+		return report
+	end
+	if not IW:LockRequiresCleanRules() then
+		return report
+	end
+
+	local savedProfile = IW.charDB.profile
+	local savedWarnings = {}
+	for key, value in pairs(IW.warnings or {}) do
+		savedWarnings[key] = value
+	end
+
+	IW.lockEval = true
+	IW.warnings = {}
+	IW.charDB.profile = profile.key
+	local ok, err = pcall(function()
+		self:ScanGear()
+		self:CheckActivities()
+		self:ScanBuffs()
+		self:CheckProfessions()
+		self:CheckHealthstone()
+	end)
+	local evalWarnings = IW.warnings or {}
+	IW.lockEval = false
+	IW.charDB.profile = savedProfile
+	IW.warnings = savedWarnings
+
+	if not ok then
+		report.ok = false
+		report.blockers[1] = "Rules check failed: " .. tostring(err)
+		report.blocked = true
+		return report
+	end
+
+	local ordered = {}
+	for key, warning in pairs(evalWarnings) do
+		if type(warning) == "table" and warning.message then
+			ordered[#ordered + 1] = {
+				key = key,
+				severity = warning.severity or "yellow",
+				message = warning.message,
+				reason = warning.reason or "",
+			}
+		end
+	end
+	table.sort(ordered, function(a, b)
+		if a.severity ~= b.severity then
+			return a.severity == "red"
+		end
+		return tostring(a.message) < tostring(b.message)
+	end)
+	for _, warning in ipairs(ordered) do
+		local line = warning.message
+		if warning.reason ~= "" and not tostring(line):find(warning.reason, 1, true) then
+			line = line .. " (" .. warning.reason .. ")"
+		end
+		report.blockers[#report.blockers + 1] = line
+	end
+	report.ok = #report.blockers == 0
+	report.blocked = not report.ok
+	return report
 end
 
 IW:RegisterModule(function()

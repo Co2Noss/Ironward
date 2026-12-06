@@ -2,6 +2,17 @@
 
 All notable changes to Ironward. The in-game **Changes** tab carries the same release highlights.
 
+## [1.2.6] - 2026-12-06
+
+Lock gate at 20 and clean mid-level ladder credit.
+
+### Hotfix
+
+- Locking a challenge on a clean mid-level character (legal gear for the ruleset) now credits ladder tiers already reached. A level-80 Iron Team in whites gets the Iron Team ladder and shared level milestones instead of staying at 0 earned.
+- Achievements **Rescan** and login migrate repair characters stranded by the 1.2.5 empty-ladder lock. Illegal gear still starts with no backfill until the kit is legal.
+- Milestone unlocks no longer call `SendChatMessage` from login/scan (`ADDON_ACTION_BLOCKED`). Toast still shows; Emote/Say only post from **Test announce**. Guild announce removed — Blizzard does not allow addon guild chat here.
+- Above level 20, **Lock challenge** is hard-blocked until the selected preset’s live rules pass (gear, buffs, professions, activities, healthstones). The picker lists blockers and has **Rescan**. Level 20 and below may still lock with soft warnings.
+
 ## [1.2.5] - 2026-12-06
 
 No achievements without a locked challenge.

@@ -12,7 +12,7 @@ end
 _G.Ironward = IW
 
 IW.name = "Ironward"
-IW.version = "1.2.5"
+IW.version = "1.2.6"
 IW.media = "Interface\\AddOns\\" .. tostring(addonName) .. "\\Media\\"
 -- Community leaderboards that inspired this addon. Not a sponsor or affiliate.
 IW.WOWCHALLENGES_URL = "https://wowchallenges.com/"
@@ -29,10 +29,10 @@ IW.DB_DEFAULTS = {
 		banner = true,
 		chatAlerts = false,
 		theme = "blizzard",
-		announceGuild = false,
 		announceChat = false,
-		-- Soft public line when an Ironward achievement unlocks. Emote is on by
-		-- default; Say stays opt-in so cities are not flooded.
+		-- Emote/Say only fire from the settings Test announce click. Blizzard
+		-- blocks SendChatMessage from login/scan/level-up (no hardware event),
+		-- and guild chat is not available to addons here.
 		announceEmote = true,
 		auctionator = true,
 		showMinimap = true,
@@ -505,6 +505,10 @@ function IW:Warn(key, severity, message, reason, opts)
 		reason = reason or "",
 		time = self:Now(),
 	}
+	-- Dry-run lock eligibility only records warnings; no log, toast, or awards.
+	if self.lockEval then
+		return true
+	end
 	if not opts.test then
 		self:AddLog(severity, message, reason)
 		self.charDB.stats.warnings = (tonumber(self.charDB.stats.warnings) or 0) + 1
@@ -517,6 +521,14 @@ function IW:Warn(key, severity, message, reason, opts)
 	end
 	self:UpdateUI()
 	return true
+end
+
+-- Above this level, Lock challenge requires a clean Rules check for the
+-- selected preset. Level 20 and below may lock with soft warnings.
+IW.LOCK_GATE_LEVEL = 20
+
+function IW:LockRequiresCleanRules()
+	return (self:PlayerLevel() or 0) > self.LOCK_GATE_LEVEL
 end
 
 function IW:ClearWarning(key, quiet)
@@ -577,8 +589,15 @@ function IW:PlayAlert(severity)
 	pcall(PlaySound, kit, "Master")
 end
 
-function IW:Announce(message)
+-- Public chat lines. Blizzard only allows SendChatMessage from a hardware
+-- event (button click). Auto unlocks use the toast instead; Test announce
+-- passes fromUser=true so Emote/Say can post.
+function IW:Announce(message, options)
 	if not message or not self.db or not self.db.settings then
+		return
+	end
+	options = type(options) == "table" and options or {}
+	if not options.fromUser then
 		return
 	end
 	local text = tostring(message)
@@ -592,9 +611,6 @@ function IW:Announce(message)
 	if self.db.settings.announceChat then
 		pcall(SendChatMessage, text, "SAY")
 	end
-	if self.db.settings.announceGuild and IsInGuild and IsInGuild() then
-		pcall(SendChatMessage, text, "GUILD")
-	end
 end
 
 function IW:NotifyAchievement(definition)
@@ -607,9 +623,8 @@ function IW:NotifyAchievement(definition)
 	if self.UI and self.UI.ShowAchievementToast then
 		self.UI:ShowAchievementToast(definition)
 	end
-	if self.Achievements and self.Achievements.Announce then
-		self.Achievements:Announce(definition)
-	end
+	-- Do not SendChatMessage here — login/scan/level-up are blocked by the
+	-- client (ADDON_ACTION_BLOCKED). Use Test announce for a public line.
 end
 
 function IW:UpdateUI()
@@ -851,6 +866,11 @@ function IW:SetProfile(key, options)
 		self.Rules:CheckAll()
 	end
 	if self.Achievements then
+		-- After the gear scan, backfill ladder tiers when this lock is clean
+		-- (e.g. Iron Team already at 80 in whites). Illegal gear stays empty.
+		if lockingNow and self.Achievements.SyncLadderCredit then
+			self.Achievements:SyncLadderCredit()
+		end
 		self.Achievements:Update()
 	end
 	self:UpdateUI()
@@ -858,6 +878,14 @@ function IW:SetProfile(key, options)
 end
 
 function IW:ConfirmProfile(key)
+	if self.Rules and self.Rules.EvaluateLockEligibility then
+		local report = self.Rules:EvaluateLockEligibility(key)
+		if report and report.blocked then
+			self:AddLog("red", "Cannot lock " .. (report.profileName or "challenge") .. " yet.",
+				table.concat(report.blockers or { "Fix active rule breaches, then Rescan." }, " | "))
+			return false
+		end
+	end
 	return self:SetProfile(key, { lock = true })
 end
 

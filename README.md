@@ -6,27 +6,29 @@
 
 <p align="center"><strong>Challenge guard for WoW Retail.</strong></p>
 
-<p align="center">Version 1.2.5</p>
+<p align="center">Version 1.2.6</p>
 
-> **v1.2.5 — Hotfix.** Achievements no longer award on characters without a locked challenge. Logging a high-level alt with the addon enabled will not dump the ladder into your account. Feedback welcome on [Discord](https://discord.gg/wyGwzUSb6k) or [GitHub issues](https://github.com/Co2Noss/Ironward/issues).
+> **v1.2.6.** Above level 20, **Lock challenge** requires a clean rules check for the selected preset. Clean mid-level locks (e.g. Iron Team at 80 in whites) credit the ladder; unlocked alts still earn nothing. Feedback welcome on [Discord](https://discord.gg/wyGwzUSb6k) or [GitHub issues](https://github.com/Co2Noss/Ironward/issues).
 
 <p align="center">
   Pick a ruleset, lock it to the character, and Ironward watches gear, buffs, consumables, and content.<br>
+  Above level 20, Lock stays off until that challenge’s live rules pass.<br>
   Built for the community at <a href="https://wowchallenges.com/">wowchallenges.com</a> — not a sponsor or affiliate.
 </p>
 
 <p align="center">
   <a href="https://github.com/Co2Noss/Ironward"><img src="https://img.shields.io/github/stars/Co2Noss/Ironward?style=for-the-badge&label=GitHub%20Stars%20%E2%AD%90&logo=github&color=yellow" alt="GitHub Stars"></a>
   <a href="https://www.curseforge.com/wow/addons/ironward"><img src="https://cf.way2muchnoise.eu/full_1854308_Downloads.svg?badge_style=for_the_badge" alt="CurseForge Downloads"></a>
-  <a href="https://github.com/Co2Noss/Ironward/releases"><img src="https://img.shields.io/badge/version-1.2.5-2ecf6a?style=for-the-badge" alt="Version 1.2.5"></a>
+  <a href="https://github.com/Co2Noss/Ironward/releases"><img src="https://img.shields.io/badge/version-1.2.6-2ecf6a?style=for-the-badge" alt="Version 1.2.6"></a>
   <a href="https://discord.gg/wyGwzUSb6k"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join Discord"></a>
 </p>
 
-## What's new in 1.2.5
+## What's new in 1.2.6
 
-- **No awards without a lock:** unlocked / “decide later” characters do not earn ladder or milestone achievements.
-- **Provisional cleanup:** logging an unlocked alt clears false ladder backfill and revokes those awards for that character.
-- **Level milestones after lock only:** locking Iron Man on a level-90 alt will not instantly grant the full ladder.
+- **Lock gate at 20:** above level 20, **Lock challenge** stays disabled until the selected ruleset’s live checks pass (gear, buffs, professions, activities, healthstones). The picker lists blockers and has **Rescan**. Level 20 and below may still lock with soft warnings.
+- **Clean mid-level locks credit the ladder:** locking at 80 in legal gear awards tiers already reached instead of staying at 0 earned. Illegal kits get no backfill.
+- **No awards without a lock:** unlocked / Decide later characters still earn nothing; login repair clears false ladder credit for that character.
+- **Announce:** unlocks show the toast only; Emote/Say post from **Test announce** (Blizzard blocks addon chat without a click). Guild announce removed.
 
 ## Download
 
@@ -63,12 +65,23 @@ World of Warcraft Retail, Interface `120107` and `120200`. No required libraries
 
 ## Quick start
 
-1. On first login with a new character, pick a challenge and click **Lock challenge**.
-2. Type `/iw` (or `/ironward`) to open the hub.
-3. Play normally. Ironward scans equipment, buffs, and activities.
-4. From **level 10**, register on [wowchallenges.com](https://wowchallenges.com/) (Overview → **WoW Challenges**).
-5. Use **Gear Upgrades** and **Achievements** to follow the run.
-6. If a window ends up off screen, `/iw reset` restores position and scale.
+1. On first login, pick a challenge. **Decide later** keeps a provisional ruleset with no achievements.
+2. Click **Lock challenge**. Above **level 20**, Lock stays disabled until that preset’s live rules are clean — strip illegal gear, clear forbidden buffs, leave a blocked group/instance if needed, then **Rescan**. Level 20 and below may lock even with soft warnings.
+3. Type `/iw` (or `/ironward`) to open the hub.
+4. Play normally. Ironward scans equipment, buffs, and activities.
+5. From **level 10**, register on [wowchallenges.com](https://wowchallenges.com/) (Overview → **WoW Challenges**).
+6. Use **Gear Upgrades** and **Achievements** to follow the run. A clean mid-level lock backfills ladder tiers already reached.
+7. If a window ends up off screen, `/iw reset` restores position and scale.
+
+## Challenge lock
+
+| Situation | What happens |
+| --- | --- |
+| No lock / Decide later | No ladder or milestone awards on that character |
+| Level ≤ 20 | May lock freely (soft warnings allowed) so new runs are not blocked by starter gear |
+| Level > 20 | Must pass the selected preset’s live rules before Lock enables |
+| Clean lock at high level | Ladder tiers at or below current level are credited |
+| Illegal gear at lock | No ladder backfill until the kit is legal |
 
 ## Rulesets
 

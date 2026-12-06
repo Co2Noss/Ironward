@@ -423,18 +423,46 @@ function Achievements:StartLadder(profileKey, reset)
 		return
 	end
 	self:EnsureLadderState()
-	-- reset=true on a fresh challenge lock so provisional/backfilled credit
-	-- from an unlocked login cannot instantly complete the ladder.
+	local level = IW:PlayerLevel()
+	-- reset=true on a fresh challenge lock clears provisional unlocked state.
+	-- SyncLadderCredit then grants tiers when the character is currently legal.
 	if reset or not charDB.ladderTiers[profileKey] then
 		charDB.ladderTiers[profileKey] = {}
 	end
 	if reset or not charDB.ladderStart[profileKey] then
-		charDB.ladderStart[profileKey] = IW:PlayerLevel()
+		charDB.ladderStart[profileKey] = level
+	end
+	if reset then
+		charDB.ladderLastLevel = level
 	end
 end
 
--- True when this character crossed `level` while a challenge was locked in.
--- Locking a level-90 alt must not auto-complete "reach level 10/90" milestones.
+-- When a challenge is locked and gear is currently legal, credit every ladder
+-- tier at or below the character's level. Lets a clean Iron Team lock at 80 earn
+-- the ladder without forcing them to re-level; illegal gear still starts empty.
+function Achievements:SyncLadderCredit()
+	if not IW:IsProfileLocked() or not IW.charDB then
+		return false
+	end
+	if IW.Rules and IW.Rules.ScanGear then
+		IW.Rules:ScanGear()
+	end
+	if (IW.state.illegalCount or 0) > 0 then
+		return false
+	end
+	self:EnsureLadderState()
+	local profile = IW:ProfileKey()
+	local level = IW:PlayerLevel() or 0
+	IW.charDB.ladderTiers[profile] = self:CreditedTiers(level)
+	IW.charDB.ladderStart[profile] = 1
+	if type(IW.charDB.ladderLastLevel) ~= "number" or IW.charDB.ladderLastLevel < level then
+		IW.charDB.ladderLastLevel = level
+	end
+	return true
+end
+
+-- True when this character crossed `level` while a challenge was locked in,
+-- or when SyncLadderCredit backfilled that tier for a clean mid-level lock.
 function Achievements:ReachedWhileChallenging(level)
 	if not IW:IsProfileLocked() or not IW.charDB then
 		return false
@@ -536,12 +564,14 @@ function Achievements:Migrate()
 	local profile = IW.charDB.profile or "ironman"
 	if not IW.charDB.ladderTiers[profile] then
 		-- Existing locked challenge characters keep credit for tiers already
-		-- reached. Fresh locks use StartLadder (empty) instead.
+		-- reached. Fresh locks use StartLadder then SyncLadderCredit instead.
 		IW.charDB.ladderTiers[profile] = self:CreditedTiers(IW:PlayerLevel())
 	end
 	if not IW.charDB.ladderStart[profile] then
 		IW.charDB.ladderStart[profile] = 1
 	end
+	-- Repair clean mid-level locks stranded by the 1.2.5 empty-ladder reset.
+	self:SyncLadderCredit()
 end
 
 function Achievements:Get(id)
@@ -666,7 +696,7 @@ function Achievements:Unlock(definition)
 	return true
 end
 
-function Achievements:Announce(definition)
+function Achievements:Announce(definition, options)
 	if not definition then
 		return
 	end
@@ -675,7 +705,7 @@ function Achievements:Announce(definition)
 		return
 	end
 	local emoteOn = settings.announceEmote ~= false
-	if not (emoteOn or settings.announceChat or settings.announceGuild) then
+	if not (emoteOn or settings.announceChat) then
 		return
 	end
 	local challenge = IW:CurrentProfile()
@@ -690,7 +720,7 @@ function Achievements:Announce(definition)
 	else
 		line = string.format("Ironward%s: I earned %s on my %s run!", marker, achievement, challengeName)
 	end
-	IW:Announce(line)
+	IW:Announce(line, options)
 end
 
 function Achievements:Update()
@@ -755,6 +785,7 @@ function Achievements:Rescan()
 	if IW.Rules and IW.Rules.ScanGear then
 		IW.Rules:ScanGear()
 	end
+	self:SyncLadderCredit()
 	self:Update()
 	if IW.UI and IW.UI.RefreshAchievements then
 		IW.UI:RefreshAchievements()

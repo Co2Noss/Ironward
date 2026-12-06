@@ -27,6 +27,17 @@ Changelog.sections = {
 
 Changelog.entries = {
 	{
+		version = "1.2.6",
+		date = "2026-12-06",
+		title = "Lock gate at 20 and clean mid-level ladder credit",
+		notes = {
+			{ kind = "hotfix", text = "Locking a challenge on a clean mid-level character (legal gear for the ruleset) now credits ladder tiers already reached. A level-80 Iron Team in whites gets the Iron Team ladder and shared level milestones instead of staying at 0 earned." },
+			{ kind = "hotfix", text = "Achievements Rescan and login migrate repair characters stranded by the 1.2.5 empty-ladder lock. Illegal gear still starts with no backfill until the kit is legal." },
+			{ kind = "hotfix", text = "Milestone unlocks no longer call SendChatMessage from login/scan (ADDON_ACTION_BLOCKED). Toast still shows; Emote/Say only post from Test announce. Guild announce removed — Blizzard does not allow addon guild chat here." },
+			{ kind = "changed", text = "Above level 20, Lock challenge is hard-blocked until the selected preset's live rules pass (gear, buffs, professions, activities, healthstones). The picker lists blockers and has Rescan. Level 20 and below may still lock with soft warnings." },
+		},
+	},
+	{
 		version = "1.2.5",
 		date = "2026-12-06",
 		title = "No achievements without a locked challenge",

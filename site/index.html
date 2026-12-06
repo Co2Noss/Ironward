@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ironward — Challenge guard for WoW Retail</title>
-<meta name="description" content="Ironward watches your challenge run on World of Warcraft Retail: rulesets, gear, consumables, achievements, and a full control hub. Built for the wowchallenges.com community.">
+<meta name="description" content="Ironward watches your challenge run on World of Warcraft Retail. Lock a ruleset (clean check required above level 20), then track gear, consumables, and achievements. Built for the wowchallenges.com community.">
 <link rel="icon" href="assets/favicon.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -55,12 +55,12 @@
   <section class="hero">
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="eyebrow"><span class="pill">Version 1.2.5</span> Retail Midnight</p>
+        <p class="eyebrow"><span class="pill">Version 1.2.6</span> Retail Midnight</p>
         <h1>Ironward</h1>
         <p class="lede">
-          Challenge guard for WoW Retail. Pick a ruleset, lock it to the character, and Ironward
-          watches the gear you equip, the buffs you take, and the content you enter — with upgrades,
-          achievements, and a status dashboard in one hub.
+          Challenge guard for WoW Retail. Pick a ruleset and lock it — above level 20, Lock stays
+          off until that challenge’s live rules pass. Then Ironward watches gear, buffs, and
+          content, with upgrades, achievements, and a status dashboard in one hub.
         </p>
         <p class="hero-note"><strong>Built for wowchallenges.com</strong> — not a sponsor or affiliate. From level 10, register there for the community leaderboard.</p>
         <div class="cta-row">
@@ -90,13 +90,14 @@
       <div>
         <h2 class="h-small">Lock a challenge. Play the run.</h2>
         <p class="muted">
-          New characters pick a ruleset on login and lock it. Ironward then watches equipment,
-          consumables, and activities, and surfaces warnings on the banner, status dashboard, and Activity Log.
+          Pick a ruleset on login. Above level 20, Lock requires a clean check for that preset —
+          illegal gear, forbidden buffs, or a blocked group will keep Lock disabled until you fix
+          them and Rescan. Ironward then watches the run on the banner, dashboard, and Activity Log.
         </p>
         <ul class="ticks">
+          <li>Level 20 and below may lock with soft warnings so new runs are not stuck</li>
+          <li>Clean mid-level locks backfill ladder tiers; unlocked alts earn nothing</li>
           <li>Ten presets aligned with wowchallenges.com, plus Custom</li>
-          <li>Account-wide achievements; ladder credit stays on the character</li>
-          <li>Gear upgrades with Chromie / War Within / Midnight vendor packs</li>
         </ul>
       </div>
       <figure class="strip-shot strip-shot-badge">
@@ -113,11 +114,11 @@
       <div class="cards">
         <article class="card">
           <h3>Challenge lock</h3>
-          <p>Confirm a ruleset once per character. Switching presets afterward is blocked; Custom still lets you tweak its own switches.</p>
+          <p>Confirm a ruleset once per character. Above level 20, Lock stays disabled until that preset’s live rules pass; the picker lists blockers and Rescan. Switching afterward is blocked; Custom still tweaks its own switches.</p>
         </article>
         <article class="card">
           <h3>Live enforcement</h3>
-          <p>Illegal gear, gems, enchants, food, potions, flasks, groups, dungeons, and more — warned with sound, banner, and dashboard status.</p>
+          <p>Illegal gear, gems, enchants, food, potions, flasks, groups, dungeons, and more — the same checks gate Lock above 20, then warn with sound, banner, and dashboard status during the run.</p>
         </article>
         <article class="card">
           <h3>Gear upgrades</h3>
@@ -125,7 +126,7 @@
         </article>
         <article class="card">
           <h3>Achievements</h3>
-          <p>Named milestones with custom art, plus a 10–90 ladder for every wowchallenges preset. Awards only after a challenge is locked.</p>
+          <p>Named milestones with custom art, plus a 10–90 ladder per preset. Awards only after lock. A clean mid-level lock credits tiers already reached; Decide later earns nothing.</p>
         </article>
         <article class="card">
           <h3>Characters</h3>
@@ -133,7 +134,7 @@
         </article>
         <article class="card">
           <h3>Milestones out loud</h3>
-          <p>Optional emote, say, or guild announce when you earn a milestone — with a raid marker that matches the challenge.</p>
+          <p>Unlocks always show the toast. Optional Emote/Say post from Test announce (Blizzard blocks addon chat without a click), with a raid marker for the challenge.</p>
         </article>
         <article class="card">
           <h3>Status dashboard</h3>
@@ -274,7 +275,7 @@
         </article>
         <article class="card">
           <h3>3. Reload</h3>
-          <p>Restart the client or type <code>/reload</code>. On a new character, pick a challenge and lock it.</p>
+          <p>Restart the client or type <code>/reload</code>. Pick a challenge and lock it — above level 20, fix any rule breaches and Rescan before Lock enables.</p>
         </article>
       </div>
       <div class="cards" style="margin-top: 1.5rem;">
@@ -302,7 +303,7 @@
           <img src="assets/favicon.png" alt="" width="34" height="34">
           <span>Ironward</span>
         </a>
-        <p class="small muted">Challenge guard for WoW Retail. Built for the wowchallenges.com community — not a sponsor or affiliate.</p>
+        <p class="small muted">Challenge guard for WoW Retail. Above level 20, Lock needs a clean rules check. Built for the wowchallenges.com community — not a sponsor or affiliate.</p>
       </div>
       <div>
         <h4>Product</h4>

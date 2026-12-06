@@ -1897,7 +1897,7 @@ function UI:BuildSettings()
 	alertHint:SetWordWrap(true)
 
 	-- Public milestone lines (separate from private chat warnings).
-	local announce = MakePanel(tab, 632, 0, 308, 188)
+	local announce = MakePanel(tab, 632, 0, 308, 168)
 	MakePanelTitle(announce, "ANNOUNCE")
 	self.emoteCheck = CreateCheck(announce, "Emote", COL[1], -36, function(value)
 		IW.db.settings.announceEmote = value
@@ -1905,19 +1905,17 @@ function UI:BuildSettings()
 	self.chatCheck = CreateCheck(announce, "Say", COL[2], -36, function(value)
 		IW.db.settings.announceChat = value
 	end, CHECK_W)
-	self.guildCheck = CreateCheck(announce, "Guild", COL[1], -62, function(value)
-		IW.db.settings.announceGuild = value
-	end, CHECK_W)
 	local testAnnounce = MakeButton(announce, "Test announce", 120, 22, function()
+		-- fromUser: SendChatMessage only works from this click (hardware event).
 		IW.Achievements:Announce({
 			id = "ladder_greenman_20",
 			name = "Green Man: Level 20",
 			description = "Settings test for public milestone lines.",
-		})
+		}, { fromUser = true })
 	end)
-	testAnnounce:SetPoint("TOPLEFT", 14, -100)
-	local announceHint = MakeFont(announce, "GameFontDisableSmall", "Posts when you earn an Ironward milestone. Marker follows the challenge (triangle, skull, star, cross, moon). Emote on by default.")
-	announceHint:SetPoint("TOPLEFT", 14, -136)
+	testAnnounce:SetPoint("TOPLEFT", 14, -68)
+	local announceHint = MakeFont(announce, "GameFontDisableSmall", "Unlocks always show the toast. Emote/Say only post from Test announce — Blizzard blocks addon chat without a click. Guild chat is not available.")
+	announceHint:SetPoint("TOPLEFT", 14, -104)
 	announceHint:SetWidth(280)
 	announceHint:SetWordWrap(true)
 
@@ -2114,7 +2112,7 @@ function UI:RefreshSettings()
 		if locked then
 			self.profileLockNote:SetText("Locked for this character.")
 		else
-			self.profileLockNote:SetText("Confirm on login to lock. Switching is blocked after lock.")
+			self.profileLockNote:SetText("Lock on the challenge picker. Above level 20, Lock needs a clean rules check for the selected preset. Switching is blocked after lock.")
 		end
 	end
 	if self.themeDropdown and UIDropDownMenu_SetText then
@@ -2147,7 +2145,6 @@ function UI:RefreshSettings()
 			self.emoteCheck:SetChecked(IW.db.settings.announceEmote ~= false)
 		end
 		self.chatCheck:SetChecked(IW.db.settings.announceChat == true)
-		self.guildCheck:SetChecked(IW.db.settings.announceGuild == true)
 		self.auctionatorCheck:SetChecked(IW.db.settings.auctionator ~= false)
 		self.hudShowCheck:SetChecked(IW.db.settings.showHud ~= false)
 		self.hudLockCheck:SetChecked(IW.db.settings.hudLocked == true)
@@ -2366,8 +2363,62 @@ function UI:RestyleProfilePicker()
 	end
 	if picker.description and picker.list then
 		picker.description:ClearAllPoints()
-		picker.description:SetPoint("TOPLEFT", picker.list, "BOTTOMLEFT", 4, -12)
+		picker.description:SetPoint("TOPLEFT", picker.list, "BOTTOMLEFT", 4, -10)
 		picker.description:SetWidth(contentWidth)
+	end
+	if picker.blockers and picker.description then
+		picker.blockers:ClearAllPoints()
+		picker.blockers:SetPoint("TOPLEFT", picker.description, "BOTTOMLEFT", 0, -8)
+		picker.blockers:SetWidth(contentWidth)
+	end
+end
+
+function UI:RefreshProfilePickerEligibility()
+	local picker = self.profilePicker
+	if not picker or not picker.selectedKey then
+		return
+	end
+	local report = IW.Rules and IW.Rules.EvaluateLockEligibility
+		and IW.Rules:EvaluateLockEligibility(picker.selectedKey)
+	picker.lockReport = report
+	local gated = IW:LockRequiresCleanRules()
+	local blocked = report and report.blocked
+	if picker.blockers then
+		if not gated then
+			picker.blockers:SetText("|cff8aa0adBelow level " .. tostring(IW.LOCK_GATE_LEVEL or 20)
+				.. ": you can lock now. Fix any rule breaches when you can.|r")
+			picker.blockers:SetTextColor(T("textSoft"))
+		elseif blocked and report.blockers and #report.blockers > 0 then
+			local lines = {}
+			local maxLines = math.min(6, #report.blockers)
+			for index = 1, maxLines do
+				lines[#lines + 1] = "• " .. report.blockers[index]
+			end
+			if #report.blockers > maxLines then
+				lines[#lines + 1] = "• …and " .. tostring(#report.blockers - maxLines) .. " more"
+			end
+			picker.blockers:SetText("|cffff6b6bCannot lock yet:|r\n" .. table.concat(lines, "\n"))
+			picker.blockers:SetTextColor(1, 0.45, 0.4)
+		else
+			picker.blockers:SetText("|cff6dcf8aReady to lock — this character passes "
+				.. (report and report.profileName or "the selected") .. " rules.|r")
+			picker.blockers:SetTextColor(T("ok"))
+		end
+	end
+	if picker.warn then
+		if gated then
+			picker.warn:SetText("Above level " .. tostring(IW.LOCK_GATE_LEVEL or 20)
+				.. ", your character must pass all active rules for the selected challenge before you can lock it. Decide later keeps a provisional ruleset.")
+		else
+			picker.warn:SetText("Decide later keeps the provisional ruleset until you lock one. From level 10, register on wowchallenges.com for the community leaderboard (not a sponsor — that site is why Ironward exists).")
+		end
+	end
+	if picker.confirm then
+		if picker.selectedKey and not blocked then
+			picker.confirm:Enable()
+		else
+			picker.confirm:Disable()
+		end
 	end
 end
 
@@ -2387,13 +2438,7 @@ function UI:SelectProfilePicker(key)
 	if picker.logo then
 		picker.logo:SetTexture(PickerLogoPath(picker.selectedKey))
 	end
-	if picker.confirm then
-		if picker.selectedKey then
-			picker.confirm:Enable()
-		else
-			picker.confirm:Disable()
-		end
-	end
+	self:RefreshProfilePickerEligibility()
 end
 
 function UI:CreateProfilePicker()
@@ -2406,7 +2451,7 @@ function UI:CreateProfilePicker()
 	local frame = CreateFrame("Frame", "IronwardProfilePicker", UIParent, "BackdropTemplate")
 	local profileCount = #(IW.Profiles:All())
 	local listHeight = 20 + (profileCount * 34)
-	frame:SetSize(560, 230 + listHeight)
+	-- Height is finalized after blockers/footer widgets are created.
 	frame:SetPoint("CENTER")
 	frame:SetFrameStrata("FULLSCREEN_DIALOG")
 	frame:SetFrameLevel(250)
@@ -2431,7 +2476,7 @@ function UI:CreateProfilePicker()
 	title:SetTextColor(T("title"))
 	frame.title = title
 
-	local hint = MakeFont(frame, "GameFontDisableSmall", "Pick a ruleset for this character. Once locked, it cannot be switched. Team presets follow wowchallenges party rules.")
+	local hint = MakeFont(frame, "GameFontDisableSmall", "Pick a ruleset for this character. Once locked, it cannot be switched. Above level 20, Lock requires a clean rules check.")
 	hint:SetWordWrap(true)
 	frame.hint = hint
 
@@ -2461,7 +2506,14 @@ function UI:CreateProfilePicker()
 	local description = MakeFont(frame, "GameFontHighlightSmall", "")
 	description:SetWordWrap(true)
 	description:SetTextColor(T("textSoft"))
+	description:SetHeight(48)
 	frame.description = description
+
+	local blockers = MakeFont(frame, "GameFontHighlightSmall", "")
+	blockers:SetWordWrap(true)
+	blockers:SetJustifyV("TOP")
+	blockers:SetHeight(96)
+	frame.blockers = blockers
 
 	local confirm = MakeButton(frame, "Lock challenge", 160, 28, function()
 		local key = frame.selectedKey
@@ -2473,10 +2525,22 @@ function UI:CreateProfilePicker()
 			UI:RefreshSettings()
 			UI:Refresh()
 			UI:RefreshLogo()
+		else
+			UI:RefreshProfilePickerEligibility()
 		end
 	end)
 	confirm:SetPoint("BOTTOMLEFT", 22, 18)
 	frame.confirm = confirm
+
+	local rescan = MakeButton(frame, "Rescan", 88, 28, function()
+		if IW.Rules and IW.Rules.CheckAll then
+			-- Live scan for the provisional profile, then re-evaluate selection.
+			IW.Rules:CheckAll()
+		end
+		UI:RefreshProfilePickerEligibility()
+	end)
+	rescan:SetPoint("LEFT", confirm, "RIGHT", 8, 0)
+	frame.rescan = rescan
 
 	local later = MakeButton(frame, "Decide later", 120, 28, function()
 		frame:Hide()
@@ -2484,15 +2548,16 @@ function UI:CreateProfilePicker()
 	later:SetPoint("BOTTOMRIGHT", -22, 18)
 	frame.later = later
 
-	-- Anchored above the buttons so the ruleset description can sit under the
-	-- list without a dead band of empty chrome in the middle.
-	local warn = MakeFont(frame, "GameFontDisableSmall", "Decide later keeps the provisional ruleset until you lock one. From level 10, register on wowchallenges.com for the community leaderboard (not a sponsor — that site is why Ironward exists).")
+	local warn = MakeFont(frame, "GameFontDisableSmall", "Above level 20, your character must pass all active rules for the selected challenge before you can lock it.")
 	warn:SetPoint("BOTTOMLEFT", confirm, "TOPLEFT", 0, 10)
 	warn:SetPoint("BOTTOMRIGHT", later, "TOPRIGHT", 0, 10)
-	warn:SetHeight(36)
+	warn:SetHeight(40)
 	warn:SetWordWrap(true)
 	warn:SetJustifyV("BOTTOM")
 	frame.warn = warn
+
+	-- Extra chrome for description + blocker list under the ruleset rows.
+	frame:SetSize(560, 360 + listHeight)
 
 	self:RestyleProfilePicker()
 
