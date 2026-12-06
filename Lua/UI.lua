@@ -588,7 +588,7 @@ function UI:BuildOverview()
 		IW:CopyWowChallengesLink()
 	end)
 	challenges:SetPoint("TOPLEFT", 14, -106)
-	local hint = MakeFont(actionPanel, "GameFontDisableSmall", "From level 10, register on wowchallenges.com for the community leaderboard. Not a sponsor — that site is why Ironward exists. Alerts, announce, theme, and custom rules are under Rules & Settings.")
+	local hint = MakeFont(actionPanel, "GameFontDisableSmall", "From level 10, register on wowchallenges.com for the community leaderboard. Opens a link you can Ctrl+C (addons cannot write the clipboard). Not a sponsor — that site is why Ironward exists.")
 	hint:SetPoint("TOPLEFT", 14, -148)
 	hint:SetWidth(250)
 	hint:SetWordWrap(true)
@@ -608,7 +608,15 @@ function UI:RefreshOverview()
 	self.overviewStatus:SetTextColor(self:StatusColor(status)[1], self:StatusColor(status)[2], self:StatusColor(status)[3])
 	self.headerStatus:SetText(IW:StatusLabel())
 	self.headerStatus:SetTextColor(self:StatusColor(status)[1], self:StatusColor(status)[2], self:StatusColor(status)[3])
-	self.headerMode:SetText(profile.name .. "  |  Level " .. tostring(stats.level or 1))
+	-- Prefer live UnitLevel; stats.level can lag one tick behind PLAYER_LEVEL_UP.
+	local level = IW:PlayerLevel() or stats.level or 1
+	if tonumber(stats.level) ~= level then
+		stats.level = level
+		if IW.state then
+			IW.state.level = level
+		end
+	end
+	self.headerMode:SetText(profile.name .. "  |  Level " .. tostring(level))
 
 	local kills = tonumber(stats.kills) or 0
 	local deaths = tonumber(stats.deaths) or 0
@@ -616,7 +624,7 @@ function UI:RefreshOverview()
 	local weakest = IW.state.weakestSlot
 	local greenText = IW:MaxQuality() == 1 and "Allowed equipped: " .. tostring(IW.state.allowedCount or 0) or "Greens equipped: " .. tostring(IW.state.greenCount or 0)
 	local lines = {
-		"Level: " .. tostring(stats.level or 1) .. "    Deaths: " .. tostring(deaths) .. "    Kills: " .. tostring(kills) .. "    K/D: " .. string.format("%.2f", ratio),
+		"Level: " .. tostring(level) .. "    Deaths: " .. tostring(deaths) .. "    Kills: " .. tostring(kills) .. "    K/D: " .. string.format("%.2f", ratio),
 		greenText .. "    Warnings: " .. tostring(stats.warnings or 0) .. "    Achievements: " .. tostring(IW.Achievements:CountEarned()) .. "/" .. tostring(#IW.Achievements:All()),
 		"Weakest slot: " .. (weakest and (tostring(weakest.name) .. " (ilvl " .. tostring(weakest.ilvl or 0) .. ")") or "Not scanned"),
 		"Profile rule: " .. IW:QualityName(IW:MaxQuality()) .. " quality cap" .. (IW:Allowed("requireGreenBy20") and "  |  green required by 20" or ""),
@@ -2586,6 +2594,68 @@ function UI:ShowProfilePicker()
 	self:SelectProfilePicker(current and current.key or "ironman")
 	picker:Show()
 	picker:Raise()
+end
+
+-- Clipboard APIs are forbidden for addons. Offer a focused edit box so the
+-- player can Ctrl+C the URL themselves.
+function UI:ShowWowChallengesLink(url)
+	url = tostring(url or IW.WOWCHALLENGES_URL or "https://wowchallenges.com/")
+	local frame = self.wowChallengesLink
+	if not frame then
+		frame = CreateFrame("Frame", "IronwardWowChallengesLink", UIParent, "BackdropTemplate")
+		frame:SetSize(420, 140)
+		frame:SetPoint("CENTER")
+		frame:SetFrameStrata("FULLSCREEN_DIALOG")
+		frame:SetFrameLevel(300)
+		frame:EnableMouse(true)
+		frame:SetMovable(true)
+		frame:RegisterForDrag("LeftButton")
+		frame:SetScript("OnDragStart", frame.StartMoving)
+		frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+		AddBackdrop(frame, false, "dialog", "panelBg", "panelBorder")
+		frame.title = MakeFont(frame, "GameFontNormal", "wowchallenges.com")
+		frame.title:SetPoint("TOPLEFT", 16, -14)
+		frame.title:SetTextColor(T("title"))
+		frame.note = MakeFont(frame, "GameFontDisableSmall", "Select the link and press Ctrl+C, then paste in a browser. Addons cannot write the clipboard.")
+		frame.note:SetPoint("TOPLEFT", 16, -36)
+		frame.note:SetWidth(388)
+		frame.note:SetWordWrap(true)
+		local edit = CreateFrame("EditBox", nil, frame, "InputBoxTemplate")
+		edit:SetAutoFocus(false)
+		edit:SetSize(380, 24)
+		edit:SetPoint("TOPLEFT", 20, -72)
+		edit:SetFontObject("GameFontHighlight")
+		edit:SetScript("OnEscapePressed", function(self)
+			self:ClearFocus()
+			frame:Hide()
+		end)
+		edit:SetScript("OnEnterPressed", function(self)
+			self:HighlightText()
+		end)
+		frame.edit = edit
+		local close = MakeButton(frame, "Close", 80, 22, function()
+			frame:Hide()
+		end)
+		close:SetPoint("BOTTOMRIGHT", -16, 14)
+		local selectAll = MakeButton(frame, "Select all", 100, 22, function()
+			frame.edit:SetFocus()
+			frame.edit:HighlightText()
+		end)
+		selectAll:SetPoint("RIGHT", close, "LEFT", -8, 0)
+		if UISpecialFrames then
+			table.insert(UISpecialFrames, "IronwardWowChallengesLink")
+		end
+		self.wowChallengesLink = frame
+	end
+	if frame.iwBackdrop and StyleBackdrop then
+		StyleBackdrop(frame)
+	end
+	frame.edit:SetText(url)
+	frame:Show()
+	frame:Raise()
+	frame.edit:SetFocus()
+	frame.edit:HighlightText()
+	IW:Print(url .. " — Ctrl+C from the link box (addons cannot copy for you).")
 end
 
 function UI:CreateBanner()

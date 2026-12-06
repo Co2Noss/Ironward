@@ -242,9 +242,10 @@ end
 
 function IW:CopyWowChallengesLink()
 	local url = self.WOWCHALLENGES_URL or "https://wowchallenges.com/"
-	if CopyToClipboard then
-		pcall(CopyToClipboard, url)
-		self:Print("Copied " .. url .. " — register from level 10 to join the community leaderboard.")
+	-- CopyToClipboard is ADDON_ACTION_FORBIDDEN for addons. Show a select box
+	-- instead so the player can Ctrl+C from a hardware-event UI.
+	if self.UI and self.UI.ShowWowChallengesLink then
+		self.UI:ShowWowChallengesLink(url)
 		return true
 	end
 	self:Print("Register your challenge at " .. url .. " (level 10+). Not a sponsor — that community is why Ironward exists.")
@@ -633,13 +634,19 @@ function IW:UpdateUI()
 	end
 end
 
-function IW:RefreshStats()
+function IW:RefreshStats(level)
 	if not self.charDB then
 		return
 	end
 	local stats = self.charDB.stats
-	stats.level = self:PlayerLevel()
-	self.state.level = stats.level
+	local live = self:PlayerLevel() or 1
+	level = tonumber(level) or live
+	-- PLAYER_LEVEL_UP often fires before UnitLevel catches up; keep the higher.
+	if level < live then
+		level = live
+	end
+	stats.level = level
+	self.state.level = level
 end
 
 function IW:RecordDeath(reason)
@@ -1090,16 +1097,18 @@ IW:On("PLAYER_LEVEL_UP", function(_, level)
 	if not IW.initialized then
 		return
 	end
-	IW:RefreshStats()
+	-- Pass the event level: UnitLevel can still report the previous value here.
+	IW:RefreshStats(level)
 	IW:RecordCharacter(true)
 	if IW.Rules then
 		IW.Rules:CheckAll()
 	end
 	if IW.Achievements then
-		IW.Achievements:RecordLevel(level)
+		IW.Achievements:RecordLevel(level or IW:PlayerLevel())
 		IW.Achievements:Update()
 	end
 	IW:MaybeNudgeWowChallenges(level)
+	IW:UpdateUI()
 end)
 
 local lastCharactersRefresh = 0
