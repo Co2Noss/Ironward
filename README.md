@@ -148,9 +148,9 @@ The workflow:
 
 Every publication run must be a tag: the workflow refuses to upload or create a release from a branch. Run the workflow manually on `main` for a package-only dry run. To retry a CurseForge upload, dispatch the workflow against the release tag; the API does not deduplicate files, so delete a duplicate in the author dashboard if an earlier attempt actually succeeded. The CurseForge token is an author API token and is never stored in the repository.
 
-The upload API cannot set the project's Main File or description, so finish each release in the CurseForge author dashboard:
+The upload API cannot change the project's Main File or description, so finish each release in the CurseForge author dashboard:
 
-1. Open the new file and set it as **Main File**.
+1. Confirm the new file is the project's **Main File**; CurseForge promotes the newest approved release automatically.
 2. Paste [`curseforge.md`](curseforge.md) into the project **Description** with the dashboard's **Markdown** editor selected.
 
 The description includes the Discord invite for support and feedback.
