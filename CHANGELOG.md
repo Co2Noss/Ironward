@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Ironward. The same history appears in the addon's **Changes** tab.
+All notable changes to Ironward. The in-game **Changes** tab carries the same release highlights.
 
 ## [1.2.0] - 2026-12-06
 
