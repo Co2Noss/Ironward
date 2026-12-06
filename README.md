@@ -29,7 +29,7 @@ For support and feedback, join the [Ironward Discord](https://discord.gg/wyGwzUS
 
 ### CurseForge
 
-Install through the CurseForge app (project ID `1854308`), or download the [latest release](https://github.com/Co2Noss/Ironward/releases/latest) from this repository.
+Install from [CurseForge](https://www.curseforge.com/wow/addons/ironward), or download the [latest release](https://github.com/Co2Noss/Ironward/releases/latest) from this repository.
 
 ### Manual
 
@@ -133,7 +133,7 @@ Releases are automated by [`.github/workflows/release.yml`](.github/workflows/re
 3. Tag and push the tag:
 
    ```sh
-   git tag -a v1.2.0 -m "Ironward 1.2.0"
+   git tag -a v1.2.1 -m "Ironward 1.2.1"
    git push origin main --tags
    ```
 
@@ -146,7 +146,12 @@ The workflow:
 
 Every publication run must be a tag: the workflow refuses to upload or create a release from a branch. Run the workflow manually on `main` for a package-only dry run. To retry a CurseForge upload, dispatch the workflow against the release tag; the API does not deduplicate files, so delete a duplicate in the author dashboard if an earlier attempt actually succeeded. The CurseForge token is an author API token and is never stored in the repository.
 
-The CurseForge project description is maintained in [`curseforge.md`](curseforge.md). CurseForge has no description API, so paste that file into the project's **Description** field when it changes; the Discord invite is included there for support and feedback.
+The upload API cannot set the project's Main File or description, so finish each release in the CurseForge author dashboard:
+
+1. Open the new file and set it as **Main File**.
+2. Paste [`curseforge.md`](curseforge.md) into the project **Description** with the dashboard's **Markdown** editor selected.
+
+The description includes the Discord invite for support and feedback.
 
 ## Support & feedback
 

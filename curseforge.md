@@ -71,4 +71,3 @@ When reporting an addon error, enable `/console scriptErrors 1`, reproduce it, a
 
 - [GitHub repository](https://github.com/Co2Noss/Ironward)
 - [Changelog](https://github.com/Co2Noss/Ironward/blob/main/CHANGELOG.md)
-- [Ironward Discord](https://discord.gg/wyGwzUSb6k)
