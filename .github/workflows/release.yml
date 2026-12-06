@@ -144,10 +144,13 @@ jobs:
             exit 1
           fi
 
-          metadata="$(jq -cn \
+          # Write metadata to a file so curl can send the JSON body without
+          # shell-quoting the changelog (bold markdown and quotes break -F).
+          jq -cn \
             --arg name "Ironward $VERSION" \
-            --arg changelog "$(cat changelog.md)" \
-            '{displayName: $name, changelog: $changelog, changelogType: "markdown", releaseType: "release"}')"
+            --rawfile changelog changelog.md \
+            '{displayName: $name, changelog: $changelog, changelogType: "markdown", releaseType: "release"}' \
+            > metadata.json
 
           game_versions=()
           for interface in ${INTERFACE//,/ }; do
@@ -188,13 +191,14 @@ jobs:
           fi
 
           ids_json="$(printf '%s\n' "${version_ids[@]}" | jq -R 'tonumber' | jq -s -c '.')"
-          metadata="$(jq -c --argjson ids "$ids_json" \
-            '. + {gameVersions: $ids}' <<< "$metadata")"
+          jq -c --argjson ids "$ids_json" \
+            '. + {gameVersions: $ids}' metadata.json > metadata.with-versions.json
+          mv metadata.with-versions.json metadata.json
 
           status="$(curl -sS --retry 3 --retry-delay 5 \
             -o response.json -w '%{http_code}' \
             -H "X-Api-Token: $CF_API_KEY" \
-            -F "metadata=$metadata;type=application/json" \
+            -F "metadata=<metadata.json;type=application/json" \
             -F "file=@dist/Ironward-$VERSION.zip" \
             "https://wow.curseforge.com/api/projects/$PROJECT_ID/upload-file")"
           cat response.json

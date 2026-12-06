@@ -15,7 +15,7 @@ Challenge lock, vendors, and achievement art.
 
 ### Changed
 
-- Gear upgrade rows show item tooltips with equipped compare on hover; source lines name the vendor/zone, bags, open AH page, or AH/world drop instead of “Catalog”.
+- Gear upgrade rows show item tooltips with equipped compare on hover; source lines name the vendor/zone, bags, open AH page, or AH/world drop instead of "Catalog".
 - **Changes** tab uses collapsible version cards (latest open by default), capped at the last 10 releases, with Additional Features / Changes / Bug Fixes sections.
 - Achievements tab rebuilt with a flat list shell, sticky selected filter highlights, **My challenge**, section headers, and a showing count.
 - Overview **Violation Log** renamed to **Activity Log** (warnings, challenge changes and achievements).
