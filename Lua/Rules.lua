@@ -71,6 +71,54 @@ local SHIELD_CLASSES = {
 	WARRIOR = true, PALADIN = true, SHAMAN = true,
 }
 
+-- Weapon subclass IDs (item class 2). Kept as an explicit table because
+-- C_PlayerInfo.CanUseItem returns false on cache misses and IsUsableItem
+-- answers "can I activate this on-use effect", not "can I equip this".
+local WEAPON_OK = {
+	WARRIOR = {
+		[0] = true, [1] = true, [2] = true, [3] = true, [4] = true, [5] = true,
+		[6] = true, [7] = true, [8] = true, [10] = true, [13] = true, [15] = true,
+		[16] = true, [18] = true,
+	},
+	PALADIN = {
+		[0] = true, [1] = true, [4] = true, [5] = true, [6] = true, [7] = true, [8] = true,
+	},
+	DEATHKNIGHT = {
+		[0] = true, [1] = true, [4] = true, [5] = true, [6] = true, [7] = true, [8] = true,
+	},
+	HUNTER = {
+		[0] = true, [1] = true, [2] = true, [3] = true, [6] = true, [7] = true, [8] = true,
+		[10] = true, [13] = true, [15] = true, [16] = true, [18] = true,
+	},
+	SHAMAN = {
+		[0] = true, [1] = true, [4] = true, [5] = true, [10] = true, [13] = true, [15] = true,
+	},
+	EVOKER = {
+		[0] = true, [4] = true, [7] = true, [10] = true, [13] = true, [15] = true,
+	},
+	ROGUE = {
+		[0] = true, [4] = true, [7] = true, [13] = true, [15] = true, [16] = true,
+	},
+	DRUID = {
+		[4] = true, [5] = true, [6] = true, [10] = true, [13] = true, [15] = true,
+	},
+	MONK = {
+		[0] = true, [4] = true, [6] = true, [7] = true, [10] = true, [13] = true, [15] = true,
+	},
+	DEMONHUNTER = {
+		[0] = true, [7] = true, [9] = true, [13] = true, [15] = true,
+	},
+	MAGE = {
+		[7] = true, [10] = true, [15] = true, [19] = true,
+	},
+	PRIEST = {
+		[4] = true, [10] = true, [15] = true, [19] = true,
+	},
+	WARLOCK = {
+		[7] = true, [10] = true, [15] = true, [19] = true,
+	},
+}
+
 local XP_BUFFS = {
 	"experience", "heirloom", "darkmoon", "garrison",
 	"wisdom", "enlightenment", "monk", "xp",
@@ -145,48 +193,88 @@ local function ReadItemStats(link)
 	return stats, hasSocket
 end
 
+local function ApplyItemInfoTuple(value1, value3, value4, value5, value8, value9, value10, value12, value13)
+	-- Modern tuple: name, link, quality, itemLevel, itemMinLevel, ..., equipLoc, icon, ..., classID, subclassID.
+	-- Vanilla short tuple: name, link, quality, itemMinLevel, type, subType, stack, equipLoc, texture.
+	-- Detect the short form when the 5th value is a type string and class IDs are absent.
+	local name, quality, itemLevel, reqLevel, equipLoc, icon, classID, subclassID
+	local short = type(value5) == "string" and type(value12) ~= "number"
+	name, quality = value1, value3
+	if short then
+		reqLevel = value4
+		equipLoc, icon = value8, value9
+	else
+		itemLevel, reqLevel = value4, value5
+		equipLoc, icon = value9, value10
+		classID, subclassID = value12, value13
+	end
+	return name, quality, itemLevel, reqLevel, equipLoc, icon, classID, subclassID
+end
+
 local function ItemFromLink(link)
 	if type(link) ~= "string" then
 		return nil
 	end
 	local id = tonumber(link:match("item:(%d+)"))
 	local name, quality, itemLevel, reqLevel, classID, subclassID, equipLoc, icon
-	local ok, value1, value2, value3, value4, value5, value6, value7, value8, value9, value10, value11, value12, value13
-	if GetItemInfo then
-		-- Retail's return order is name, link, quality, ilvl, reqLevel,
-		-- itemType, itemSubType, stack, equipLoc, icon, sellPrice, classID,
-		-- subclassID. itemType/itemSubType are strings; the numeric IDs
-		-- are at positions 12 and 13.
-		ok, value1, value2, value3, value4, value5, value6, value7, value8, value9, value10, value11, value12, value13 = pcall(GetItemInfo, link)
-		if ok then
-			name, quality, itemLevel, reqLevel = value1, value3, value4, value5
-			equipLoc, icon = value9, value10
-			classID, subclassID = value12, value13
-		end
-	end
-	if (not name or not quality) and C_Item and C_Item.GetItemInfo then
-		-- C_Item.GetItemInfo returns the same multi-value tuple as the old
-		-- global. Do not treat its first return as a table.
+	-- Prefer C_Item.GetItemInfo: it always returns the modern tuple with a
+	-- distinct itemLevel and itemMinLevel. The global GetItemInfo can still be
+	-- the short classic set on some clients.
+	if C_Item and C_Item.GetItemInfo then
 		local ok2, n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12, n13 = pcall(C_Item.GetItemInfo, link)
 		if ok2 and type(n1) == "table" then
-			-- A few compatibility shims expose a table instead of the tuple.
-			name = name or n1.name
-			quality = quality or n1.quality
-			itemLevel = itemLevel or n1.itemLevel
-			reqLevel = reqLevel or n1.requiredLevel
-			equipLoc = equipLoc or n1.equipLoc
-			icon = icon or n1.icon
-			classID = classID or n1.classID
-			subclassID = subclassID or n1.subclassID
+			name = n1.name or n1.itemName
+			quality = n1.quality or n1.itemQuality
+			itemLevel = n1.itemLevel
+			if n1.requiredLevel ~= nil then
+				reqLevel = n1.requiredLevel
+			else
+				reqLevel = n1.itemMinLevel
+			end
+			equipLoc = n1.equipLoc or n1.itemEquipLoc
+			icon = n1.icon or n1.itemTexture
+			classID = n1.classID
+			subclassID = n1.subclassID
 		elseif ok2 and n1 ~= nil then
-			name = name or n1
-			quality = quality or n3
-			itemLevel = itemLevel or n4
-			reqLevel = reqLevel or n5
-			equipLoc = equipLoc or n9
-			icon = icon or n10
-			classID = classID or n12
-			subclassID = subclassID or n13
+			name, quality, itemLevel, reqLevel, equipLoc, icon, classID, subclassID =
+				ApplyItemInfoTuple(n1, n3, n4, n5, n8, n9, n10, n12, n13)
+		end
+	end
+	if (not name or quality == nil) and GetItemInfo then
+		local ok, value1, value2, value3, value4, value5, value6, value7, value8, value9, value10, value11, value12, value13 = pcall(GetItemInfo, link)
+		if ok and value1 ~= nil then
+			local gName, gQuality, gIlvl, gReq, gEquip, gIcon, gClass, gSub =
+				ApplyItemInfoTuple(value1, value3, value4, value5, value8, value9, value10, value12, value13)
+			name = name or gName
+			quality = quality or gQuality
+			itemLevel = itemLevel or gIlvl
+			reqLevel = reqLevel or gReq
+			equipLoc = equipLoc or gEquip
+			icon = icon or gIcon
+			classID = classID or gClass
+			subclassID = subclassID or gSub
+		end
+	end
+	-- Keep the tuple item level for required-level sanity checks. Detailed
+	-- item level is display power and can differ from the value that arrived
+	-- with itemMinLevel in the same GetItemInfo call.
+	local tupleIlvl = IW:Number(itemLevel) or 0
+	local displayIlvl = tupleIlvl
+	if C_Item and C_Item.GetDetailedItemLevelInfo then
+		local okLevel, actual = pcall(C_Item.GetDetailedItemLevelInfo, link)
+		if okLevel then
+			local detailed = IW:Number(actual)
+			if detailed and detailed > 0 then
+				displayIlvl = detailed
+			end
+		end
+	elseif GetDetailedItemLevelInfo then
+		local okLevel, actual = pcall(GetDetailedItemLevelInfo, link)
+		if okLevel then
+			local detailed = IW:Number(actual)
+			if detailed and detailed > 0 then
+				displayIlvl = detailed
+			end
 		end
 	end
 	if C_Item and C_Item.GetItemInfoInstant then
@@ -206,13 +294,26 @@ local function ItemFromLink(link)
 	local hasGem = (gem1 > 0) or (gem2 > 0) or (gem3 > 0) or (gem4 > 0)
 	local stats, hasSocketInStats = ReadItemStats(link)
 	local hasSocket = hasGem or hasSocketInStats
+	local resolvedLevel = IW:Number(reqLevel) or 0
+	-- Many real greens legitimately use required level == item level (e.g. an
+	-- ilvl-80 ring that Requires Level 80). Only distrust that pairing on
+	-- scaled links, where the client sometimes echoes display power as the
+	-- min-level and would falsely DISALLOW gear the player can already wear.
+	local scaled = displayIlvl > 0 and tupleIlvl > 0 and displayIlvl ~= tupleIlvl
+	if scaled and resolvedLevel > 0 and resolvedLevel == displayIlvl then
+		resolvedLevel = 0
+	end
 	return {
 		id = id,
 		link = link,
 		name = IW:Text(name) or ("Item " .. tostring(id)),
 		quality = IW:Number(quality) or 1,
-		ilvl = IW:Number(itemLevel) or 0,
-		reqLevel = IW:Number(reqLevel) or 0,
+		ilvl = displayIlvl,
+		tupleIlvl = tupleIlvl,
+		reqLevel = resolvedLevel,
+		-- Keep the settled value so GetRequiredLevel does not re-query and
+		-- resurrect a stale min-level after we zeroed a scaled false positive.
+		reqLevelResolved = true,
 		classID = IW:Number(classID),
 		subclassID = IW:Number(subclassID),
 		equipLoc = IW:Text(equipLoc),
@@ -266,21 +367,17 @@ local function ClassCanUse(info)
 			return false, "This armor type is too heavy for your class."
 		end
 	end
-	-- Let the client settle weapon proficiencies (including class-specific
-	-- weapons) instead of trying to maintain a second proficiency table.
-	-- IsUsableItem asks about an item's usable effect; CanUseItem is the
-	-- equipment/class check on current Retail.
-	if info.classID == 2 and info.reqLevel <= IW:PlayerLevel() then
-		if C_PlayerInfo and C_PlayerInfo.CanUseItem and info.id then
-			local ok, usable = pcall(C_PlayerInfo.CanUseItem, info.id)
-			if ok and usable == false then
-				return false, "Your class cannot use this weapon."
-			end
-		elseif IsUsableItem and info.link then
-			local ok, usable = pcall(IsUsableItem, info.link)
-			if ok and usable == false then
-				return false, "Your class cannot use this weapon."
-			end
+	if info.classID == 2 then
+		-- Skip until the client has real item details. CanUseItem returns
+		-- false on cache misses, which falsely banned valid two-handers
+		-- (e.g. Gleaming Claymore on a Paladin) as "Item 15248".
+		local loaded = info.name and not tostring(info.name):match("^Item %d+$")
+		if not loaded or info.subclassID == nil then
+			return true, nil
+		end
+		local allowed = WEAPON_OK[class]
+		if allowed and not allowed[info.subclassID] then
+			return false, "Your class cannot use this weapon."
 		end
 	end
 	return true, nil
@@ -353,13 +450,9 @@ function Rules:ScanGear()
 				if not usable and reason then
 					AddGearWarning(slot.id, info, "class", "DISALLOWED: " .. reason, keep, state)
 				end
-				local required = info.reqLevel or 0
-				if IW.Upgrades and IW.Upgrades.GetRequiredLevel then
-					required = IW.Upgrades:GetRequiredLevel(info)
-				end
-				if required > level then
-					AddGearWarning(slot.id, info, "level", "DISALLOWED: requires level " .. required .. ".", keep, state)
-				end
+				-- Skip character-level checks on equipped gear: the client
+				-- already allowed the equip. Scaled items can report item level
+				-- as required level and caused false DISALLOWED lines.
 				if info.quality > maxQuality then
 					AddGearWarning(slot.id, info, "quality",
 						"DISALLOWED: " .. IW:QualityName(info.quality) .. " quality is above your " .. IW:QualityName(maxQuality) .. " cap.",

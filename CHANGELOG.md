@@ -2,6 +2,59 @@
 
 All notable changes to Ironward. The in-game **Changes** tab carries the same release highlights.
 
+## [1.2.3] - 2026-12-06
+
+Challenge lock, vendors, and achievement art.
+
+### New
+
+- **Challenge lock:** new characters pick a ruleset on login and lock it for that character. Switching presets afterward is blocked; Custom rule switches still work when Custom is locked in. Characters that already have Ironward history keep their current ruleset and lock automatically.
+- Encourages registering on [wowchallenges.com](https://wowchallenges.com/) from **level 10** for the community leaderboard (**not a sponsor** — that site is why Ironward exists). Overview → **WoW Challenges** copies the link; a one-time banner nudges at level 10.
+- **Custom achievement art** for all 18 named milestones (`Media\Achievements\{id}.tga`). The Achievements tab and toast use them; ladder tiers reuse the ruleset badge. White generator plates are stripped so badges sit on a transparent background.
+- **Chromie Time vendor packs (1–90):** every Chromie campaign through Dragonflight, plus War Within and Midnight hub vendors. Detects Chromie Time, filters to your challenge, and scans live merchant stock (open-vendor upgrades sort first on Gear).
+
+### Changed
+
+- Gear upgrade rows show item tooltips with equipped compare on hover; source lines name the vendor/zone, bags, open AH page, or AH/world drop instead of “Catalog”.
+- **Changes** tab uses collapsible version cards (latest open by default), capped at the last 10 releases, with Additional Features / Changes / Bug Fixes sections.
+- Achievements tab rebuilt with a flat list shell, sticky selected filter highlights, **My challenge**, section headers, and a showing count.
+- Overview **Violation Log** renamed to **Activity Log** (warnings, challenge changes and achievements).
+- Overview **CONTROL** keeps only Refresh scan, Clear log, and WoW Challenges. Test alert, Test toast, and Change profile live under Rules & Settings.
+- Chat output is quiet by default: banners, sounds, the status dashboard, and Activity Log carry routine feedback. **Rules & Settings → Chat alerts** opts warnings and achievement toasts back into chat.
+- Status dashboard rebuilt: challenge badge and name, level, green/yellow/red status, and live warning lines.
+
+### Fixed
+
+- Empty inventory slots no longer crash Gear suggestions (`tonumber` on nil from `GetInventoryItemID`).
+- Gear suggestions keep real **Requires Level** gates even when that number matches item level (so level-70/80 greens are not offered to low-level characters).
+- Gear Slot Overview rows clear the scrollbar so ilvl text is not covered; weakest-slot orange only shows when no filter is active, with hover/hint text explaining it.
+- Gear tab Scan / History buttons no longer overlap; Test toast was removed from that row (it stays in Rules & Settings).
+- Settings **Custom Rules** Clear log / Test alert buttons no longer overlap Allow Healthstones.
+- Blizzard theme inset panels tile their marble fill instead of stretching it into horizontal streaks; stock Center art is suppressed so it cannot smear.
+- Switching away from the Blizzard theme strips leftover nine-slice atlases so GW2UI and other painted themes no longer show vertical border ribs or an invisible hub.
+- Required-level checks no longer fall back after a zeroed value and resurrect item level as **Requires level N**. Equipped copies also suppress that gate.
+- Weapon checks use a class proficiency table instead of `CanUseItem`, so Paladin two-hand swords are no longer marked disallowed on cache misses.
+- Scrollbars sit inside their panels; mouse-wheel scrolling works on activity and achievement lists.
+- Hub portrait shows the active ruleset badge (same circular icons as the mini-HUD and minimap). Custom still uses the brand mark.
+- Settings checkboxes use `UICheckButtonTemplate` so Retail no longer crash `BuildSettings` on the missing `UICheckBoxTemplate` name.
+- Achievements no longer error on open from `SetTextColor` getting a single color channel.
+- Selected filters keep their highlight after mouse-out instead of snapping back to idle colors.
+- Addon failures route through the Lua error handler (BugGrabber/Bugsack or the stock error frame) instead of red chat lines.
+
+## [1.2.2] - 2026-12-06
+
+### New
+
+- **EllesmereUI** theme preset: warm near-black panels, a teal accent, muted white text and bronze highlights. **Auto** also detects a loaded EllesmereUI.
+
+### Changed
+
+- UI themes now apply immediately. The hub, panels, rows, buttons, mini-HUD, banner and achievement toast restyle in place, and no `/reload` is needed.
+
+### Fixed
+
+- Removed the scrollbar groove from the right edge of the Blizzard inset panels. Panels now use a mirrored copy of the left border on the right, so there is no stray vertical bar beside the content.
+
 ## [1.2.1] - 2026-12-06
 
 ### New

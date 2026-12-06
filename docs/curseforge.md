@@ -1,18 +1,19 @@
 # Ironward
 
-**Ironward** is a World of Warcraft **Retail** addon for self-imposed challenge runs. Pick a ruleset and Ironward watches the gear you equip, the buffs and consumables you use, and the content you enter. Warnings reach you in chat and on screen before a shortcut turns into a broken run, and one hub keeps the rules, upgrades, achievements, and history together.
+**Ironward** is a World of Warcraft **Retail** addon for self-imposed challenge runs. Pick a ruleset and Ironward watches the gear you equip, the buffs and consumables you use, and the content you enter. Warnings land on the banner, status dashboard, and Activity Log by default (optional chat alerts in **Rules & Settings**), and one hub keeps the rules, upgrades, achievements, and history together.
+
+Ironward exists because of the community at [wowchallenges.com](https://wowchallenges.com/) — not a sponsor or affiliate. From **level 10**, register your character there to join the public challenge leaderboard.
 
 ## Highlights
 
 - **Seven rulesets:** Iron Man, Green Man, Tin Man, Pacifist, Working Man, Bloodthirsty, and a fully configurable Custom ruleset.
-- **Rulesets are per character.** Each character chooses its own challenge; the account shares the achievements.
-- **Account-wide achievements.** Every character on every realm fills one list, and earned cards show which character earned them.
-- **81 achievements**, including a nine-step level 10-90 ladder for each of the seven rulesets (63 ladder achievements).
+- **Challenge lock:** new characters pick a ruleset on login and lock it for that character. Custom switches still work when Custom is locked in; the account shares the achievements.
+- **Account-wide achievements** with custom art for the named milestones, plus a nine-step level 10-90 ladder for each ruleset (81 achievements total).
 - **Characters dashboard** with level, level cap, rested XP, ruleset, class, realm, and last-seen time for every Ironward character.
-- **Gear guidance:** slot-by-slot scanning, safe-upgrade tooltips with live item-link required-level checks, a wishlist, and a filter for the slots that need attention.
-- **Mini-HUD and minimap button** showing the active ruleset, weakest slot, and warning count.
-- **UI themes:** Blizzard Dragonflight by default, with Ironward, ElvUI, RealUI, and GW2UI palettes, plus an Auto option that follows a loaded UI addon.
-- **Changes tab** with the version history.
+- **Gear guidance:** slot-by-slot scanning, hover tooltips with equipped compare, Chromie Time / War Within / Midnight vendor packs, live merchant scans, bags & AH suggestions, a wishlist, and a filter for the slots that need attention.
+- **Status dashboard and minimap button** showing the active ruleset, level, green/yellow/red status, and live warnings.
+- **UI themes:** Blizzard Dragonflight by default, with Ironward, ElvUI, RealUI, GW2UI and EllesmereUI palettes and an Auto option that follows a loaded UI addon. Themes apply instantly.
+- **Changes tab** with collapsible version cards.
 - **Auctionator support** is optional; nothing else is required.
 
 ## Rulesets
@@ -27,7 +28,7 @@
 | **Bloodthirsty** | Green or lower | PvP, groups, dungeons, professions, food, potions, healthstones | Raids, scenarios |
 | **Custom** | Configurable quality cap | Configurable activities | Configurable activities |
 
-Switching rulesets on a character is allowed, but ladder credit starts at the level the new ruleset was first played. Tiers reached on the old ruleset do not backfill the new one.
+Rulesets lock per character after confirm. Custom still lets you tweak its switches; you cannot switch to a different preset on that character. Ladder credit starts at the level the ruleset was first played.
 
 ## Installation
 
@@ -41,11 +42,12 @@ Switching rulesets on a character is allowed, but ladder credit starts at the le
 
 ## Quick start
 
-1. Type `/iw` (or `/ironward`) to open the hub.
-2. Open **Rules & Settings**, choose a ruleset, and confirm it for this character.
+1. On first login with a new character, pick a challenge and click **Lock challenge**. That ruleset stays fixed for the character.
+2. Type `/iw` (or `/ironward`) to open the hub.
 3. Play normally. Ironward scans equipment, buffs, and activities and warns you about violations.
-4. Use **Gear Upgrades** to see what each slot needs and **Achievements** to follow the run.
-5. If the window ends up off screen, `/iw reset` restores its position and scale.
+4. From **level 10**, register on [wowchallenges.com](https://wowchallenges.com/) so your character appears on the community leaderboard (Overview → **WoW Challenges** copies the link).
+5. Use **Gear Upgrades** to see what each slot needs and **Achievements** to follow the run.
+6. If the window ends up off screen, `/iw reset` restores its position and scale.
 
 ## Commands
 

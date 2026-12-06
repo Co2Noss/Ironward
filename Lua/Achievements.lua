@@ -51,7 +51,8 @@ Def({
 	description = "Equip your first Uncommon green item before level 20 in Green Man.",
 	points = 15,
 	progress = function()
-		return IW.charDB.flags and IW.charDB.flags.emeraldBefore20 and 1 or 0, 1
+		local flags = IW.charDB and IW.charDB.flags
+		return flags and flags.emeraldBefore20 and 1 or 0, 1
 	end,
 	eligible = function()
 		return IW:ProfileKey() == "greenman"
@@ -132,7 +133,8 @@ Def({
 	description = "Equip a safe green upgrade found through the Auction House or a vendor.",
 	points = 10,
 	progress = function()
-		return IW.charDB.flags and IW.charDB.flags.thrifty and 1 or 0, 1
+		local flags = IW.charDB and IW.charDB.flags
+		return flags and flags.thrifty and 1 or 0, 1
 	end,
 	check = function()
 		return IW.charDB.flags and IW.charDB.flags.thrifty == true
@@ -226,7 +228,8 @@ Def({
 	description = "Score 10 PvP killing blows in Bloodthirsty.",
 	points = 20,
 	progress = function()
-		return math.min(IW.charDB.stats.pvpKills or 0, 10), 10
+		local stats = IW.charDB and IW.charDB.stats
+		return math.min(stats and stats.pvpKills or 0, 10), 10
 	end,
 	eligible = function()
 		return IW:ProfileKey() == "bloodthirsty"
@@ -454,6 +457,57 @@ function Achievements:Get(id)
 	return nil
 end
 
+-- Named achievements ship Media\Achievements\{id}.tga. Ladder tiers reuse the
+-- ruleset badge until they get their own art.
+local NAMED_ICONS = {
+	first_steps_in_iron = true,
+	ironclad = true,
+	true_iron_resolve = true,
+	touch_of_emerald = true,
+	green_thumb = true,
+	minimalist_challenger = true,
+	tin_soldier = true,
+	pacifist_path = true,
+	working_stiff = true,
+	bloodthirsty_veteran = true,
+	custom_path = true,
+	close_call = true,
+	untouched = true,
+	thrifty_survivor = true,
+	tempered_at_sixty = true,
+	seventy_strong = true,
+	eighty_unbroken = true,
+	ironward_legend = true,
+}
+
+function Achievements:Texture(definition)
+	if type(definition) == "string" then
+		definition = self:Get(definition)
+	end
+	if not definition then
+		return "Interface\\Icons\\INV_Misc_Trophy_Argent"
+	end
+	if definition.icon then
+		return definition.icon
+	end
+	local id = definition.id or ""
+	if NAMED_ICONS[id] then
+		-- TGA keeps alpha reliable in the client; PNG plates sometimes drew white.
+		return IW.media .. "Achievements\\" .. id .. ".tga"
+	end
+	local profileKey = id:match("^ladder_([%w]+)_%d+$")
+	if profileKey and IW.Profiles then
+		local profile = IW.Profiles:Get(profileKey)
+		if profile and profile.logo then
+			return IW.media .. "Logos\\" .. profile.logo
+		end
+		if profile and profile.custom then
+			return IW.media .. "IronwardLogo.tga"
+		end
+	end
+	return "Interface\\Icons\\INV_Misc_Trophy_Argent"
+end
+
 function Achievements:All()
 	return self.definitions
 end
@@ -467,19 +521,30 @@ function Achievements:GetProgress(id)
 	if not definition then
 		return 0, 1, false, nil
 	end
-	if self:IsEarned(id) then
-		local max = definition.progress and select(2, definition.progress(IW)) or 1
-		return max or 1, max or 1, true, IW.db.achievements[id]
+	local function ReadProgress()
+		if type(definition.progress) ~= "function" then
+			return 0, 1
+		end
+		local ok, current, max = pcall(definition.progress, IW)
+		if not ok then
+			return 0, 1
+		end
+		return math.max(0, tonumber(current) or 0), math.max(1, tonumber(max) or 1)
 	end
-	local current, max = definition.progress(IW)
-	current = math.max(0, tonumber(current) or 0)
-	max = math.max(1, tonumber(max) or 1)
+	if self:IsEarned(id) then
+		local _, max = ReadProgress()
+		return max, max, true, IW.db.achievements[id]
+	end
+	local current, max = ReadProgress()
 	if current > max then
 		current = max
 	end
-	if definition.eligible and not definition.eligible(IW) then
-		-- A ruleset-specific achievement shows no progress on another ruleset.
-		return 0, max, false, nil
+	if definition.eligible then
+		local okEligible, eligible = pcall(definition.eligible, IW)
+		if okEligible and not eligible then
+			-- A ruleset-specific achievement shows no progress on another ruleset.
+			return 0, max, false, nil
+		end
 	end
 	return current, max, false, nil
 end
@@ -556,7 +621,6 @@ function Achievements:Reset()
 		return
 	end
 	IW.db.achievements = {}
-	IW:Print("Achievement history cleared for every character. Achievements this character still qualifies for are re-awarded on the next check.")
 	if IW.UI and IW.UI.RefreshAchievements then
 		IW.UI:RefreshAchievements()
 	end

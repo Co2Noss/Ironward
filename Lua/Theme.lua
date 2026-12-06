@@ -3,8 +3,8 @@
 -- standard Blizzard interface or match a third-party UI. The Blizzard theme
 -- draws the real Dragonflight panel art (metal window border, rock background,
 -- top highlight and recessed content panels). The other presets use painted
--- backdrops: tooltip chrome for Ironward, flat 1px frames for ElvUI and RealUI,
--- and the dialog chrome for GW2UI.
+-- backdrops: tooltip chrome for Ironward, flat 1px frames for ElvUI, RealUI
+-- EllesmereUI, and GW2UI (flat gold-on-brown panels).
 
 local _, IW = ...
 
@@ -57,7 +57,21 @@ local artLayouts = {
 	panel = "InsetFrameTemplate",
 }
 
-Theme.order = { "blizzard", "ironward", "elvui", "realui", "gw2ui" }
+-- Plain inset border: thin left and right tiles (not the scroll-frame groove
+-- variant). Using the real right-side atlases avoids the stretched seam that
+-- mirrored left-edge pieces left on the right of every panel.
+Theme.panelLayout = {
+	TopLeftCorner = { layer = "BORDER", subLevel = -5, atlas = "UI-Frame-InnerTopLeft" },
+	TopRightCorner = { layer = "BORDER", subLevel = -5, atlas = "UI-Frame-InnerTopRight" },
+	BottomLeftCorner = { layer = "BORDER", subLevel = -5, atlas = "UI-Frame-InnerBotLeftCorner", x = 0, y = -1 },
+	BottomRightCorner = { layer = "BORDER", subLevel = -5, atlas = "UI-Frame-InnerBotRight", x = 0, y = -1 },
+	TopEdge = { layer = "BORDER", subLevel = -5, atlas = "_UI-Frame-InnerTopTile" },
+	BottomEdge = { layer = "BORDER", subLevel = -5, atlas = "_UI-Frame-InnerBotTile" },
+	LeftEdge = { layer = "BORDER", subLevel = -5, atlas = "!UI-Frame-InnerLeftTile" },
+	RightEdge = { layer = "BORDER", subLevel = -5, atlas = "!UI-Frame-InnerRightTile" },
+}
+
+Theme.order = { "blizzard", "ironward", "elvui", "realui", "gw2ui", "ellesmereui" }
 
 Theme.themes = {
 	blizzard = {
@@ -234,9 +248,12 @@ Theme.themes = {
 	},
 	gw2ui = {
 		name = "GW2UI",
-		backdrop = dialogBackdrop,
+		-- Flat 1px frames: DialogBox-Border left vertical rib artifacts on
+		-- BackdropTemplate after Blizzard nine-slice chrome, and does not match
+		-- GW2UI's own flat gold-on-brown look.
+		backdrop = Theme.flat,
 		colors = {
-			panelBg = C(0.46, 0.38, 0.26, 0.98),
+			panelBg = C(0.10, 0.09, 0.07, 0.97),
 			panelBorder = C(0.78, 0.64, 0.38, 1),
 			panelTitle = C(0.95, 0.84, 0.58, 1),
 			accent = C(0.88, 0.70, 0.32, 1),
@@ -275,11 +292,60 @@ Theme.themes = {
 			disabledText = C(0.46, 0.42, 0.36, 1),
 		},
 	},
+	ellesmereui = {
+		name = "EllesmereUI",
+		-- EllesmereUI is the warm near-black, 1px-border style: teal accent on
+		-- a dark brown-black panel, with bronze as its secondary highlight.
+		backdrop = Theme.flat,
+		colors = {
+			panelBg = C(0.063, 0.051, 0.039, 0.97),
+			panelBorder = C(0.22, 0.22, 0.21, 1),
+			panelTitle = C(0.88, 0.88, 0.86, 1),
+			accent = C(0.047, 0.824, 0.616, 1),
+			title = C(0.95, 0.95, 0.93, 1),
+			text = C(0.80, 0.80, 0.78, 1),
+			textSoft = C(0.68, 0.68, 0.66, 1),
+			muted = C(0.55, 0.55, 0.53, 1),
+			dim = C(0.43, 0.43, 0.41, 1),
+			gold = C(0.86, 0.66, 0.50, 1),
+			red = C(0.94, 0.32, 0.28, 1),
+			yellow = C(0.94, 0.73, 0.36, 1),
+			ok = C(0.047, 0.824, 0.616, 1),
+			buttonBg = C(0.075, 0.063, 0.051, 0.98),
+			buttonBorder = C(0.20, 0.20, 0.19, 1),
+			buttonHoverBg = C(0.11, 0.10, 0.08, 1),
+			buttonHoverBorder = C(0.047, 0.824, 0.616, 1),
+			selectedBg = C(0.03, 0.16, 0.13, 0.98),
+			selectedBorder = C(0.047, 0.824, 0.616, 1),
+			rowBg = C(0.055, 0.047, 0.039, 0.9),
+			rowBorder = C(0.16, 0.16, 0.15, 1),
+			rowSelectedBg = C(0.03, 0.14, 0.11, 0.97),
+			rowSelectedBorder = C(0.047, 0.824, 0.616, 1),
+			rowWarningBg = C(0.14, 0.10, 0.05, 0.97),
+			rowWarningBorder = C(0.94, 0.66, 0.36, 1),
+			hudBg = C(0.055, 0.047, 0.039, 0.94),
+			hudBorder = C(0.24, 0.24, 0.22, 1),
+			bannerBg = C(0.035, 0.03, 0.025, 0.95),
+			bannerText = C(0.88, 0.88, 0.86, 1),
+			toastBg = C(0.063, 0.051, 0.039, 0.97),
+			toastBorder = C(0.047, 0.824, 0.616, 1),
+			toastGlow = C(0.047, 0.824, 0.616, 0.10),
+			toastGlowEmerald = C(0.047, 0.824, 0.616, 0.10),
+			toastTitle = C(0.047, 0.824, 0.616, 1),
+			barEarned = C(0.047, 0.824, 0.616, 1),
+			barUnearned = C(0.26, 0.26, 0.24, 1),
+			disabledText = C(0.40, 0.40, 0.38, 1),
+		},
+	},
 }
 
--- Auto only matches an addon that is actually loaded. ElvUI, RealUI and GW2UI
--- are listed as optional dependencies so they load before Ironward.
+-- Auto only matches an addon that is actually loaded. EllesmereUI, ElvUI,
+-- RealUI and GW2UI are listed as optional dependencies so they load before
+-- Ironward.
 function Theme:Detect()
+	if type(_G.EllesmereUI) == "table" then
+		return "ellesmereui"
+	end
 	if type(_G.ElvUI) == "table" then
 		return "elvui"
 	end
@@ -323,11 +389,63 @@ local function Fill(frame, file)
 		texture = frame:CreateTexture(nil, "BACKGROUND", nil, -6)
 		frame.iwChromeFill = texture
 	end
-	texture:SetTexture(file)
-	texture:SetHorizTile(true)
-	texture:SetVertTile(true)
+	-- Tile the rock/marble fill. SetTexCoord(0,1,0,1) undoes HorizTile and
+	-- stretches the texture into horizontal streaks on wide inset panels.
+	local tiled = false
+	if texture.SetTexture then
+		tiled = pcall(texture.SetTexture, texture, file, "REPEAT", "REPEAT")
+	end
+	if not tiled then
+		texture:SetTexture(file)
+		if texture.SetHorizTile then
+			texture:SetHorizTile(true)
+		end
+		if texture.SetVertTile then
+			texture:SetVertTile(true)
+		end
+	end
 	texture:ClearAllPoints()
+	texture:Show()
 	return texture
+end
+
+local NINE_SLICE_PIECES = {
+	"TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner",
+	"TopEdge", "BottomEdge", "LeftEdge", "RightEdge", "Center",
+}
+
+-- BackdropTemplate and NineSliceUtil share the same piece names (Center,
+-- TopLeftCorner, ...). Never Hide those permanently: a later SetBackdrop would
+-- leave the frame invisible. Only Ironward-owned fill/streak textures are
+-- hidden here; atlases from ApplyLayout are stripped so painted themes do not
+-- keep Blizzard edge tiles (vertical ribs on top/bottom borders).
+function Theme:ClearChrome(frame)
+	if frame.iwChromeFill then
+		frame.iwChromeFill:Hide()
+	end
+	if frame.iwChromeStreaks then
+		frame.iwChromeStreaks:Hide()
+	end
+end
+
+function Theme:StripNineSlice(frame)
+	if not frame then
+		return
+	end
+	for index = 1, #NINE_SLICE_PIECES do
+		local piece = frame[NINE_SLICE_PIECES[index]]
+		if piece then
+			-- Atlas leftovers survive SetBackdrop and draw as smeared tiles on
+			-- GW2UI / ElvUI / RealUI. Clear both atlas and texture; SetBackdrop
+			-- will reassign the painted edgeFile afterward.
+			if piece.SetAtlas then
+				pcall(piece.SetAtlas, piece, "")
+			end
+			if piece.SetTexture then
+				piece:SetTexture(nil)
+			end
+		end
+	end
 end
 
 -- Replaces the painted backdrop on a frame with Blizzard's own panel chrome.
@@ -339,15 +457,48 @@ function Theme:ApplyChrome(frame, variant)
 		return false
 	end
 	local window = variant == "window"
-	local layout = NineSliceUtil.GetLayout(window and artLayouts.window or artLayouts.panel)
+	-- Outer window keeps Blizzard's PortraitFrameTemplate. Inset panels use our
+	-- border-only layout: stock InsetFrameTemplate's Center stretches marble
+	-- into horizontal streaks on wide panels.
+	local layout
+	if window then
+		layout = NineSliceUtil.GetLayout(artLayouts.window)
+	else
+		layout = self.panelLayout or NineSliceUtil.GetLayout(artLayouts.panel)
+	end
 	if not layout then
 		return false
 	end
+	-- Clear the painted backdrop BEFORE applying atlas layout. SetBackdrop(nil)
+	-- runs ClearBackdrop, which SetTexture(nil)s the shared pieces; doing that
+	-- after ApplyLayout wiped the Blizzard art on the first theme swap.
+	self:ClearChrome(frame)
+	if frame.ClearBackdrop then
+		frame:ClearBackdrop()
+	else
+		frame:SetBackdrop(nil)
+	end
 	local ok = pcall(NineSliceUtil.ApplyLayout, frame, layout)
 	if not ok then
-		return false
+		if window then
+			return false
+		end
+		ok = pcall(NineSliceUtil.ApplyLayout, frame, NineSliceUtil.GetLayout(artLayouts.panel) or self.panelLayout)
+		if not ok then
+			return false
+		end
 	end
-	frame:SetBackdrop(nil)
+	if NineSliceUtil.ShowLayout then
+		pcall(NineSliceUtil.ShowLayout, frame)
+	end
+	-- Stock layouts can still leave a Center piece that paints over our tiled
+	-- fill and reintroduces the smear. Hide it for inset panels only.
+	if not window and frame.Center then
+		if frame.Center.SetTexture then
+			frame.Center:SetTexture(nil)
+		end
+		frame.Center:Hide()
+	end
 	local fill = Fill(frame, window and ROCK_BG or MARBLE_BG)
 	if window then
 		-- Blizzard insets the window background below the 21px title bar.
@@ -362,8 +513,12 @@ function Theme:ApplyChrome(frame, variant)
 		streaks:ClearAllPoints()
 		streaks:SetPoint("TOPLEFT", frame, "TOPLEFT", 6, -21)
 		streaks:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -2, -21)
+		streaks:Show()
 	else
-		fill:SetAllPoints(frame)
+		-- Keep marble inside the 3px inset border so the right edge never
+		-- shows a stretched strip under the tile.
+		fill:SetPoint("TOPLEFT", frame, "TOPLEFT", 3, -3)
+		fill:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -3, 3)
 	end
 	return true
 end
@@ -393,7 +548,14 @@ function Theme:Set(key)
 	if key ~= "auto" and not self.themes[key] then
 		key = "blizzard"
 	end
+	local changed = not IW.db or not IW.db.settings or IW.db.settings.theme ~= key
 	if IW.db and IW.db.settings then
 		IW.db.settings.theme = key
+	end
+	-- Restyle the open hub, HUD, banner and toast in place. There is no need for
+	-- a /reload: every widget either re-registers its chrome or is recolored by
+	-- UI:ApplyTheme, and the tab refresh functions restore dynamic colors.
+	if changed and IW.UI and IW.UI.ApplyTheme and IW.UI.frame then
+		IW.UI:ApplyTheme()
 	end
 end

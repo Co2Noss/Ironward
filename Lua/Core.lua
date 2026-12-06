@@ -12,8 +12,10 @@ end
 _G.Ironward = IW
 
 IW.name = "Ironward"
-IW.version = "1.2.1"
+IW.version = "1.2.3"
 IW.media = "Interface\\AddOns\\" .. tostring(addonName) .. "\\Media\\"
+-- Community leaderboards that inspired this addon. Not a sponsor or affiliate.
+IW.WOWCHALLENGES_URL = "https://wowchallenges.com/"
 IW.modules = {}
 IW.handlers = {}
 IW.warnings = {}
@@ -25,6 +27,7 @@ IW.DB_DEFAULTS = {
 	settings = {
 		alertSound = true,
 		banner = true,
+		chatAlerts = false,
 		toastStyle = "gold",
 		theme = "blizzard",
 		announceGuild = false,
@@ -44,6 +47,8 @@ IW.DB_DEFAULTS = {
 }
 
 -- Per-character state. The mini-HUD position is intentionally per character.
+-- profileLocked is omitted here on purpose: nil means "needs migrate / pick".
+-- Initialize sets it from history or the launch picker locks it on confirm.
 IW.CHAR_DEFAULTS = {
 	profile = "ironman",
 	log = {},
@@ -135,7 +140,7 @@ IW.eventFrame:SetScript("OnEvent", function(_, event, ...)
 	for index = 1, #handlers do
 		local ok, err = pcall(handlers[index], event, ...)
 		if not ok then
-			IW:Debug("event " .. tostring(event) .. ": " .. tostring(err))
+			IW:ReportError(err, "event " .. tostring(event))
 		end
 	end
 end)
@@ -204,9 +209,60 @@ function IW:Debug(message)
 	self:Print("|cff8f9f8f" .. tostring(message) .. "|r")
 end
 
+-- Feed failures to the client error handler so BugGrabber / Bugsack (or the
+-- stock Lua error frame) can catch them. Do not Print errors to chat.
+function IW:ReportError(err, context)
+	local message = tostring(err or "unknown error")
+	if context and context ~= "" then
+		message = "Ironward [" .. tostring(context) .. "]: " .. message
+	else
+		message = "Ironward: " .. message
+	end
+	if CallErrorHandler then
+		pcall(CallErrorHandler, message)
+		return
+	end
+	local handler = geterrorhandler and geterrorhandler()
+	if type(handler) == "function" then
+		pcall(handler, message)
+	end
+end
+
 function IW:Print(message)
 	if DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage then
 		DEFAULT_CHAT_FRAME:AddMessage("|cff4dff9aIronward|r: " .. tostring(message))
+	end
+end
+
+function IW:CopyWowChallengesLink()
+	local url = self.WOWCHALLENGES_URL or "https://wowchallenges.com/"
+	if CopyToClipboard then
+		pcall(CopyToClipboard, url)
+		self:Print("Copied " .. url .. " — register from level 10 to join the community leaderboard.")
+		return true
+	end
+	self:Print("Register your challenge at " .. url .. " (level 10+). Not a sponsor — that community is why Ironward exists.")
+	return false
+end
+
+-- One soft nudge per character when they first reach the leaderboard level.
+function IW:MaybeNudgeWowChallenges(level)
+	level = tonumber(level) or self:PlayerLevel()
+	if level < 10 or not self.charDB then
+		return
+	end
+	self.charDB.flags = self.charDB.flags or {}
+	if self.charDB.flags.wowchallengesNudge then
+		return
+	end
+	self.charDB.flags.wowchallengesNudge = true
+	local url = self.WOWCHALLENGES_URL or "https://wowchallenges.com/"
+	if self.UI and self.UI.ShowBanner then
+		self.UI:ShowBanner("Level 10 — register on wowchallenges.com for the community leaderboard.", "yellow")
+	end
+	-- Keep chat quiet unless they opted in; Overview / banner carry the nudge.
+	if self.db and self.db.settings and self.db.settings.chatAlerts then
+		self:Print("Ready for the leaderboard? Sign up at " .. url .. " (not a sponsor — that site is why Ironward exists).")
 	end
 end
 
@@ -228,7 +284,7 @@ end
 function IW:Safe(label, func)
 	local ok, err = pcall(func)
 	if not ok then
-		self:Debug(label .. ": " .. tostring(err))
+		self:ReportError(err, label)
 	end
 	return ok
 end
@@ -490,11 +546,13 @@ function IW:ClearAllWarnings()
 end
 
 function IW:Alert(severity, message)
-	-- A warning must be visible even when the player is not looking at the
-	-- mini-HUD: local chat is the durable, non-spammy channel; /say and guild
-	-- announcements remain opt-in for achievements and test alerts.
-	local color = severity == "red" and "|cffff5a52" or "|cffffd76a"
-	self:Print(color .. tostring(message or "Ironward warning") .. "|r")
+	-- Banner, sound, and the mini-HUD carry alerts by default. Chat lines are
+	-- opt-in so a long session does not fill the log. /say and guild stay on
+	-- their own announce switches.
+	if self.db and self.db.settings.chatAlerts then
+		local color = severity == "red" and "|cffff5a52" or "|cffffd76a"
+		self:Print(color .. tostring(message or "Ironward warning") .. "|r")
+	end
 	if self.db and self.db.settings.banner and self.UI and self.UI.ShowBanner then
 		self.UI:ShowBanner(message, severity)
 	end
@@ -529,8 +587,9 @@ function IW:NotifyAchievement(definition)
 	if not definition then
 		return
 	end
-	local text = "Achievement earned: " .. tostring(definition.name)
-	self:Print("|cffffd76a" .. text .. "|r")
+	if self.db and self.db.settings.chatAlerts then
+		self:Print("|cffffd76aAchievement earned: " .. tostring(definition.name) .. "|r")
+	end
 	if self.UI and self.UI.ShowAchievementToast then
 		self.UI:ShowAchievementToast(definition)
 	end
@@ -633,33 +692,72 @@ function IW:RecordCharacter(force)
 	}
 end
 
-function IW:SetProfile(key)
-	if not self.Profiles then
+function IW:IsProfileLocked()
+	return self.charDB and self.charDB.profileLocked and true or false
+end
+
+function IW:HasProfileHistory()
+	if not self.charDB then
 		return false
 	end
+	local stats = self.charDB.stats or {}
+	if #(self.charDB.log or {}) > 0 then
+		return true
+	end
+	if #(self.charDB.wishlist or {}) > 0 or #(self.charDB.history or {}) > 0 then
+		return true
+	end
+	if (tonumber(stats.warnings) or 0) > 0
+		or (tonumber(stats.deaths) or 0) > 0
+		or (tonumber(stats.kills) or 0) > 0
+	then
+		return true
+	end
+	return false
+end
+
+function IW:SetProfile(key, options)
+	if not self.Profiles or not self.charDB then
+		return false
+	end
+	options = type(options) == "table" and options or {}
 	local profile = self.Profiles:Get(key)
 	if not profile then
 		return false
 	end
+	-- Locked challenges stay fixed for the character. ConfirmProfile uses lock
+	-- on first choice; later switches are refused.
+	if self:IsProfileLocked() and self.charDB.profile ~= profile.key then
+		return false
+	end
+	local changed = self.charDB.profile ~= profile.key
 	self.charDB.profile = profile.key
+	if options.lock then
+		self.charDB.profileLocked = true
+	end
 	if self.Achievements and self.Achievements.StartLadder then
 		self.Achievements:StartLadder(profile.key)
 	end
 	-- Clear live rules so the new profile can rebuild them without stale
 	-- violations from the previous preset.
-	for warningKey in pairs(self.warnings) do
-		if warningKey:find("^gear:")
-			or warningKey:find("^buff:")
-			or warningKey:find("^activity:")
-			or warningKey:find("^level:")
-			or warningKey:find("^healthstone:")
-			or warningKey:find("^profession:")
-		then
-			self.warnings[warningKey] = nil
+	if changed then
+		for warningKey in pairs(self.warnings) do
+			if warningKey:find("^gear:")
+				or warningKey:find("^buff:")
+				or warningKey:find("^activity:")
+				or warningKey:find("^level:")
+				or warningKey:find("^healthstone:")
+				or warningKey:find("^profession:")
+			then
+				self.warnings[warningKey] = nil
+			end
 		end
 	end
-	self:AddLog("yellow", "Challenge changed to " .. profile.name .. ".", profile.description or "")
-	self:Print("Challenge set to |cff7dffb0" .. profile.name .. "|r.")
+	if options.lock then
+		self:AddLog("yellow", "Challenge locked: " .. profile.name .. ".", "This character cannot switch rulesets.")
+	elseif changed then
+		self:AddLog("yellow", "Challenge changed to " .. profile.name .. ".", profile.description or "")
+	end
 	self:RecordCharacter(true)
 	if self.Rules then
 		self.Rules:CheckAll()
@@ -669,6 +767,10 @@ function IW:SetProfile(key)
 	end
 	self:UpdateUI()
 	return true
+end
+
+function IW:ConfirmProfile(key)
+	return self:SetProfile(key, { lock = true })
 end
 
 function IW:ResetUI()
@@ -685,12 +787,10 @@ function IW:ResetUI()
 		self.UI:ApplyPositions()
 		self.UI:Refresh()
 	end
-	self:Print("HUD and window positions reset, scale restored, and both HUDs unlocked.")
 end
 
 function IW:HandleSlash(msg)
 	if not self.initialized then
-		self:Print("Still loading. Try again in a moment.")
 		return
 	end
 	local command = string.lower(Trim(msg):match("^(%S*)") or "")
@@ -747,6 +847,11 @@ function IW:Initialize()
 	if self.Profiles and not self.Profiles.byKey[self.charDB.profile] then
 		self.charDB.profile = "ironman"
 	end
+	-- Existing characters that already used Ironward keep their current
+	-- ruleset and lock it. Brand-new characters pick once on login.
+	if self.charDB.profileLocked == nil then
+		self.charDB.profileLocked = self:HasProfileHistory() and true or false
+	end
 	if self.Achievements and self.Achievements.Migrate then
 		self.Achievements:Migrate()
 	end
@@ -769,7 +874,7 @@ function IW:Initialize()
 	for _, starter in ipairs(self.modules) do
 		local ok, err = pcall(starter)
 		if not ok then
-			self:Print("|cffff8080A module failed to start: " .. tostring(err) .. "|r")
+			self:ReportError(err, "module start")
 		end
 	end
 	if self.Rules then
@@ -799,15 +904,26 @@ IW:On("PLAYER_ENTERING_WORLD", function()
 	if IW.Achievements then
 		IW.Achievements:Update()
 	end
+	-- First-load and update notices live on the hub / Changes tab. Keep chat
+	-- quiet unless the player opts into chat alerts.
 	if IW.db and not IW.db.seenWelcome then
 		IW.db.seenWelcome = true
-		IW:Print("Ironward is active. Type |cff7dffb0/iw|r to open the hub.")
-		IW:Print("Current profile: |cff7dffb0" .. IW:ProfileName() .. "|r. Switch profiles under Rules & Settings.")
 	end
 	if IW.hasUnseenChanges and not IW.announcedChanges then
 		IW.announcedChanges = true
-		IW:Print("Updated to |cff7dffb0v" .. tostring(IW.version) .. "|r. Open the hub and choose |cff7dffb0Changes|r for what's new.")
 	end
+	-- New characters must confirm a challenge before it locks. Defer briefly
+	-- so the rest of login UI finishes before the picker opens.
+	if IW.UI and not IW:IsProfileLocked() and not IW.profilePickerShown then
+		IW.profilePickerShown = true
+		IW:After(0.35, function()
+			if IW.initialized and IW.UI and not IW:IsProfileLocked() then
+				IW.UI:ShowProfilePicker()
+			end
+		end)
+	end
+	-- Catch characters who already passed 10 before this nudge existed.
+	IW:MaybeNudgeWowChallenges()
 end)
 
 IW:On("PLAYER_LEVEL_UP", function(_, level)
@@ -823,6 +939,7 @@ IW:On("PLAYER_LEVEL_UP", function(_, level)
 		IW.Achievements:RecordLevel(level)
 		IW.Achievements:Update()
 	end
+	IW:MaybeNudgeWowChallenges(level)
 end)
 
 local lastCharactersRefresh = 0

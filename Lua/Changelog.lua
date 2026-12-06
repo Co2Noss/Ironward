@@ -1,11 +1,13 @@
 -- Ironward changelog.
 -- Version history shown in the hub's Changes tab. Entries are newest first and
--- are data only; the UI renders them. Kinds: new, changed, fix, hotfix.
+-- are data only; the UI renders collapsible cards. Kinds: new, changed, fix, hotfix.
 
 local _, IW = ...
 
 local Changelog = {}
 IW.Changelog = Changelog
+
+Changelog.MAX_SHOWN = 10
 
 Changelog.kinds = {
 	new = { label = "NEW", color = "7dffb0" },
@@ -14,7 +16,59 @@ Changelog.kinds = {
 	hotfix = { label = "HOTFIX", color = "ff9a6a" },
 }
 
+-- Expanded-card section order and Whisperwell-style headings.
+Changelog.sections = {
+	{ key = "new", heading = "ADDITIONAL FEATURES", color = "ffd76a" },
+	{ key = "changed", heading = "CHANGES", color = "8fbf8f" },
+	{ key = "fix", heading = "BUG FIXES", color = "6ec8ff" },
+	{ key = "hotfix", heading = "HOTFIXES", color = "ff9a6a" },
+}
+
 Changelog.entries = {
+	{
+		version = "1.2.3",
+		date = "2026-12-06",
+		title = "Challenge lock, vendors, and achievement art",
+		notes = {
+			{ kind = "new", text = "Challenge lock: new characters pick a ruleset on login and lock it. Switching presets afterward is blocked for that character; Custom switches still work when Custom is locked in." },
+			{ kind = "new", text = "Encourages registering on wowchallenges.com from level 10 for the community leaderboard (not a sponsor — that site is why Ironward exists). Overview has a WoW Challenges button; a one-time banner nudges at level 10." },
+			{ kind = "new", text = "Custom achievement art for all 18 named milestones. Achievements tab and toast use Media\\Achievements\\{id}.tga; ladder tiers reuse the ruleset badge." },
+			{ kind = "new", text = "Chromie Time vendor packs expanded for levels 1-90 across every campaign through Midnight, plus War Within hubs. Challenge-filtered; open merchants scan live stock first on the Gear tab." },
+			{ kind = "changed", text = "Gear upgrade rows show item tooltips with equipped compare on hover, and source lines name the vendor/zone, bags, open AH page, or AH/world drop instead of Catalog." },
+			{ kind = "changed", text = "Changes tab uses collapsible version cards (latest open by default). Shows the last 10 releases with feature/change/fix sections." },
+			{ kind = "changed", text = "Overview log renamed to Activity Log. Overview CONTROL keeps Refresh scan, Clear log, and WoW Challenges; alert tests and profile edits stay in Rules & Settings." },
+			{ kind = "changed", text = "Chat is quiet by default. Banners, sounds, the status dashboard and Activity Log carry feedback. Rules & Settings has a Chat alerts switch for warnings and achievement lines." },
+			{ kind = "changed", text = "Status dashboard rebuilt: challenge badge and name, level, green/yellow/red status stripe, and up to three live warning lines. Click opens the hub; right-click opens settings." },
+			{ kind = "changed", text = "Achievements tab rebuilt: flat list shell, sticky selected filter highlights, My challenge filter, section headers, and a showing count." },
+			{ kind = "changed", text = "The hub portrait shows the active ruleset badge (same circular icons as the mini-HUD and minimap). Custom still uses the brand mark." },
+			{ kind = "changed", text = "Weakest-slot orange highlight only shows when no slot filter is active. Hover and the Slot Overview hint explain Orange = weakest." },
+			{ kind = "fix", text = "Achievement badges no longer look cut off: removed the portrait mask, rebuilt icons with padding, and gave list rows a larger icon slot." },
+			{ kind = "fix", text = "Achievement icons drop white generator plates and load as TGA so the medallion sits on a transparent background in-game." },
+			{ kind = "fix", text = "Empty inventory slots no longer crash Gear suggestions: IsItemIDEquipped skips nil before tonumber." },
+			{ kind = "fix", text = "Gear suggestions no longer treat required level == item level as fake. Real Requires Level 70/80 items stay gated to the player's level." },
+			{ kind = "fix", text = "Gear Slot Overview rows clear the scrollbar so ilvl text is not covered." },
+			{ kind = "fix", text = "Gear tab Scan / History buttons no longer overlap; Test toast was removed from that row (it stays in Rules & Settings)." },
+			{ kind = "fix", text = "Settings Custom Rules Clear log / Test alert buttons no longer overlap Allow Healthstones." },
+			{ kind = "fix", text = "Blizzard theme inset panels tile their marble fill instead of stretching it into horizontal streaks, and use the border-only nine-slice so stock Center art cannot smear." },
+			{ kind = "fix", text = "Switching away from the Blizzard theme strips leftover nine-slice atlases so GW2UI and other painted themes no longer show vertical border ribs or invisible hubs." },
+			{ kind = "fix", text = "Required-level checks no longer fall back after a zeroed value and resurrect item level as Requires level N. Equipped copies also suppress the level gate." },
+			{ kind = "fix", text = "Weapon proficiency uses a class table instead of CanUseItem. Paladins keep their two-hand swords; cache misses no longer mark Main Hand as disallowed." },
+			{ kind = "fix", text = "Scrollbars sit inside their panels, and mouse-wheel scrolling works on the activity and achievement lists." },
+			{ kind = "fix", text = "Settings checkboxes use UICheckButtonTemplate. The old UICheckBoxTemplate name crashed BuildSettings on Retail." },
+			{ kind = "fix", text = "Achievements no longer error on open: SetTextColor was fed a single channel from an and/or around T()." },
+			{ kind = "fix", text = "Addon failures use the Lua error handler (BugGrabber, Bugsack, or the stock error frame) instead of printing errors to chat." },
+		},
+	},
+	{
+		version = "1.2.2",
+		date = "2026-12-06",
+		title = "Live themes and EllesmereUI",
+		notes = {
+			{ kind = "new", text = "EllesmereUI theme preset: warm near-black panels, a teal accent, muted white text and bronze highlights. Auto also detects a loaded EllesmereUI." },
+			{ kind = "changed", text = "UI themes now apply immediately. The hub, panels, rows, buttons, mini-HUD, banner and achievement toast restyle in place, and no /reload is needed." },
+			{ kind = "fix", text = "Removed the scrollbar groove from the right edge of the Blizzard inset panels. Panels now use a mirrored copy of the left border on the right, so there is no stray vertical bar beside the content." },
+		},
+	},
 	{
 		version = "1.2.1",
 		date = "2026-12-06",
@@ -73,4 +127,67 @@ end
 
 function Changelog:Latest()
 	return self.entries[1]
+end
+
+function Changelog:Recent(limit)
+	limit = math.max(1, math.floor(tonumber(limit) or self.MAX_SHOWN))
+	local out = {}
+	for index = 1, math.min(limit, #self.entries) do
+		out[index] = self.entries[index]
+	end
+	return out
+end
+
+function Changelog:CountKinds(entry)
+	local counts = { new = 0, changed = 0, fix = 0, hotfix = 0 }
+	for _, note in ipairs((entry and entry.notes) or {}) do
+		local key = note.kind
+		if counts[key] ~= nil then
+			counts[key] = counts[key] + 1
+		else
+			counts.changed = counts.changed + 1
+		end
+	end
+	return counts
+end
+
+function Changelog:UpdateLabel(entry)
+	local counts = self:CountKinds(entry)
+	local total = counts.new + counts.changed + counts.fix + counts.hotfix
+	if counts.hotfix > 0 and counts.hotfix >= math.max(counts.new, counts.fix, counts.changed) then
+		return "Hotfix"
+	elseif counts.new >= 2 or (counts.new >= 1 and total >= 6) then
+		return "Major Update"
+	elseif counts.new >= 1 then
+		return "Feature Update"
+	elseif (counts.fix + counts.hotfix) > 0 and counts.changed == 0 then
+		return "Bugfix"
+	end
+	return "Update"
+end
+
+function Changelog:Summary(entry)
+	local counts = self:CountKinds(entry)
+	local parts = { self:UpdateLabel(entry) }
+	if counts.new > 0 then
+		parts[#parts + 1] = "Additional Features: " .. tostring(counts.new)
+	end
+	if counts.changed > 0 then
+		parts[#parts + 1] = "Changes: " .. tostring(counts.changed)
+	end
+	local fixes = counts.fix + counts.hotfix
+	if fixes > 0 then
+		parts[#parts + 1] = "Bug Fixes: " .. tostring(fixes)
+	end
+	return table.concat(parts, " · ")
+end
+
+function Changelog:NotesForKind(entry, kind)
+	local notes = {}
+	for _, note in ipairs((entry and entry.notes) or {}) do
+		if note.kind == kind then
+			notes[#notes + 1] = note
+		end
+	end
+	return notes
 end

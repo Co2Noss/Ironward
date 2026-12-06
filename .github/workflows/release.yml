@@ -216,5 +216,5 @@ jobs:
             echo "The upload API cannot change these, so finish them in the author dashboard:"
             echo ""
             echo "- Confirm **Ironward $VERSION** is the project's **Main File** (CurseForge promotes the newest approved release)."
-            echo '- Paste `curseforge.md` into **Description** with the **Markdown** editor selected.'
+            echo '- Paste `docs/curseforge.md` into **Description** with the **Markdown** editor selected.'
           } >> "$GITHUB_STEP_SUMMARY"

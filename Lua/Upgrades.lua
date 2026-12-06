@@ -1,8 +1,8 @@
 -- Ironward upgrades.
 -- Tooltips are the primary surface: every item tooltip gets a safe upgrade or
 -- disallowed line based on the active profile. The same rules feed the Gear
--- tab's slot rows and catalog suggestions. Auctionator is optional and is used
--- only for cached buyout prices.
+-- tab's slot rows, catalog suggestions, and Chromie Time vendor packs.
+-- Auctionator is optional and is used only for cached buyout prices.
 
 local _, IW = ...
 
@@ -386,31 +386,69 @@ local function IsUsable(info)
 	return true, nil
 end
 
+local function ReadMinLevel(linkOrID)
+	if not linkOrID then
+		return nil, false
+	end
+	-- Prefer C_Item: modern tuple keeps itemLevel and itemMinLevel distinct.
+	-- Returns required, trusted. trusted=false means "do not treat as a gate".
+	-- Trust itemMinLevel even when it equals itemLevel — that pairing is real
+	-- on many base greens. Scaled false positives are handled in ItemFromLink.
+	if C_Item and C_Item.GetItemInfo then
+		local ok, name, _, _, _, itemMinLevel = pcall(C_Item.GetItemInfo, linkOrID)
+		if ok and name ~= nil then
+			return IW:Number(itemMinLevel) or 0, true
+		end
+	end
+	if GetItemInfo then
+		local ok, name, _, _, value4, value5 = pcall(GetItemInfo, linkOrID)
+		if ok and name ~= nil then
+			-- Short classic tuple: 4th return is minLevel. Modern: 5th is.
+			if type(value5) == "string" then
+				return IW:Number(value4) or 0, true
+			end
+			return IW:Number(value5) or 0, true
+		end
+	end
+	return nil, false
+end
+
+local function IsItemIDEquipped(itemID)
+	itemID = IW:Number(itemID)
+	if not itemID or not GetInventoryItemID then
+		return false
+	end
+	for slot = 1, 19 do
+		-- Empty slots return nil/no value; Retail tonumber errors on nil
+		-- ("value expected"), so never pass an empty result through.
+		local raw = GetInventoryItemID("player", slot)
+		local worn = raw ~= nil and IW:Number(raw) or nil
+		if worn and worn == itemID then
+			return true
+		end
+	end
+	return false
+end
+
 function Upgrades:GetRequiredLevel(info)
 	if not info then
 		return 0
 	end
-	-- A live Auction House key can report a known zero (no requirement);
-	-- do not fall back to the base item's requirement in that case.
-	if info.reqLevelKnown then
+	-- ItemFromLink (and trusted AH keys) mark the requirement as already
+	-- settled. Do not re-query after a scaled false-positive was zeroed.
+	if info.reqLevelResolved or info.reqLevelKnown then
 		return IW:Number(info.reqLevel) or 0
 	end
 	local required = IW:Number(info.reqLevel) or 0
 	if required > 0 then
 		return required
 	end
-	-- Wishlist records from older versions (and synthetic item tables) may
-	-- not carry the requirement. Ask the client again with the item's real
-	-- link before treating the item as usable.
-	local link = info.link
-	if link and GetItemInfo then
-		local ok, _, _, _, _, fallback = pcall(GetItemInfo, link)
-		if ok then
-			local value = IW:Number(fallback)
-			if value and value > 0 then
-				return value
-			end
-		end
+	-- Wishlist / synthetic records without a settled requirement may ask the
+	-- client once. itemMinLevel is trusted as-is (including when it equals ilvl).
+	local link = info.link or info.id
+	local fallback, trusted = ReadMinLevel(link)
+	if trusted then
+		return fallback or 0
 	end
 	return 0
 end
@@ -429,6 +467,12 @@ function Upgrades:CanUseItem(info)
 		return false, "This item is not equippable."
 	end
 	local required = self:GetRequiredLevel(info)
+	-- The client already accepted any currently equipped copy of this item.
+	if required > level and IsItemIDEquipped(info.id) then
+		required = 0
+	end
+	-- Only emit a level gate when we have a trusted requirement. An unknown
+	-- or untrusted min-level must not become a DISALLOWED line.
 	if required > level then
 		return false, "Requires level " .. required .. ".", slot
 	end
@@ -545,7 +589,6 @@ function Upgrades:Track(itemID, source, link)
 		source = source or "Manual",
 		trackedAt = IW:Now(),
 	}
-	IW:Print("Tracking |cff7dffb0" .. tostring(info.name) .. "|r from " .. tostring(source or "manual") .. ".")
 	self:CheckEquipped()
 	if IW.UI then
 		IW.UI:Refresh()
@@ -565,7 +608,7 @@ function Upgrades:GetLiveItems(wanted)
 		end
 	end
 	local items = {}
-	local function add(info, remembered)
+	local function add(info, remembered, liveSource)
 		if not info or not info.id then
 			return
 		end
@@ -579,19 +622,27 @@ function Upgrades:GetLiveItems(wanted)
 		if base then
 			base.link = info.link or base.link
 			base.ilvl = info.ilvl or base.ilvl
-			base.reqLevel = info.reqLevel
-			base.reqLevelKnown = info.reqLevelKnown
+			base.tupleIlvl = info.tupleIlvl or base.tupleIlvl
+			if info.reqLevelKnown or info.reqLevelResolved then
+				base.reqLevel = info.reqLevel
+				base.reqLevelKnown = info.reqLevelKnown
+				base.reqLevelResolved = true
+			end
 			base.hasSocket = info.hasSocket or base.hasSocket
 			base.stats = info.stats
 			base.unverified = info.unverified
 			base.hasGem = false
 			base.hasEnchant = false
+			base.liveSource = liveSource or info.liveSource
 			info = base
+		elseif liveSource then
+			info.liveSource = liveSource
 		end
 		local current = items[info.id]
 		if remembered then
 			if not current or not current.remembered or self:GetRequiredLevel(info) > self:GetRequiredLevel(current) then
 				info.remembered = true
+				info.liveSource = info.liveSource or "tooltip"
 				items[info.id] = info
 			end
 			return
@@ -599,7 +650,13 @@ function Upgrades:GetLiveItems(wanted)
 		if current and current.remembered then
 			return
 		end
-		if not current or self:GetRequiredLevel(info) < self:GetRequiredLevel(current) then
+		-- Prefer bags over AH over other live hits when levels tie.
+		local rank = { bags = 3, auction = 2, tooltip = 1 }
+		if not current
+			or self:GetRequiredLevel(info) < self:GetRequiredLevel(current)
+			or (self:GetRequiredLevel(info) == self:GetRequiredLevel(current)
+				and (rank[info.liveSource] or 0) > (rank[current.liveSource] or 0))
+		then
 			items[info.id] = info
 		end
 	end
@@ -619,7 +676,7 @@ function Upgrades:GetLiveItems(wanted)
 					if linkOk and link then
 						local id = tonumber(link:match("item:(%d+)"))
 						if id and (not wanted or wanted[id]) then
-							add(IW.Rules.ItemFromLink(link))
+							add(IW.Rules.ItemFromLink(link), nil, "bags")
 						end
 					end
 				end
@@ -688,12 +745,20 @@ function Upgrades:GetLiveItems(wanted)
 						if C_AuctionHouse.GetItemKeyRequiredLevel then
 							local reqOk, required = pcall(C_AuctionHouse.GetItemKeyRequiredLevel, key)
 							local value = reqOk and IW:Number(required) or nil
-							if value then
-								info.reqLevel = value
+							if value ~= nil then
+								local keyIlvl = IW:Number(key.itemLevel) or IW:Number(info.ilvl) or 0
+								-- AH keys sometimes report item level as the
+								-- "required" level for scaled listings.
+								if value > 0 and keyIlvl > 0 and value == keyIlvl then
+									info.reqLevel = 0
+								else
+									info.reqLevel = value
+								end
 								info.reqLevelKnown = true
+								info.reqLevelResolved = true
 							end
 						end
-						add(info)
+						add(info, nil, "auction")
 					end
 				end
 			end
@@ -701,10 +766,46 @@ function Upgrades:GetLiveItems(wanted)
 	end
 	for id, info in pairs(self.rememberedItems or {}) do
 		if not wanted or wanted[id] then
-			add(info, true)
+			add(info, true, "tooltip")
 		end
 	end
 	return items
+end
+
+-- Human-readable where-to-find label for Gear rows and tooltips.
+function Upgrades:DescribeSource(record)
+	if not record then
+		return "Unknown"
+	end
+	local kind = record.sourceKind
+	if kind == "merchant" then
+		local name = record.vendorName or "open vendor"
+		if record.vendorZone and record.vendorZone ~= "" then
+			return "Open vendor: " .. tostring(name) .. " (" .. tostring(record.vendorZone) .. ")"
+		end
+		return "Open vendor: " .. tostring(name)
+	end
+	if kind == "vendor" then
+		local name = record.vendorName or "Chromie vendor"
+		if record.vendorZone and record.vendorZone ~= "" then
+			return "Vendor: " .. tostring(name) .. " · " .. tostring(record.vendorZone)
+		end
+		return "Vendor: " .. tostring(name)
+	end
+	if kind == "bags" then
+		return "In your bags"
+	end
+	if kind == "auction" then
+		return "Auction House (open browse page)"
+	end
+	if kind == "tooltip" then
+		return "Recently inspected"
+	end
+	if kind == "tracked" then
+		return tostring(record.source or "Wishlist")
+	end
+	-- Seed list with no live hit: honest about what the player can do.
+	return "AH / world drop (no vendor pinned)"
 end
 
 function Upgrades:RememberItem(info)
@@ -897,6 +998,146 @@ function Upgrades:CheckEquipped()
 	end
 end
 
+local function SuggestionSort(a, b)
+	-- Open-merchant hits first, then bigger ilvl jumps.
+	local aLive = a.sourceKind == "merchant" and 1 or 0
+	local bLive = b.sourceKind == "merchant" and 1 or 0
+	if aLive ~= bLive then
+		return aLive > bLive
+	end
+	if a.delta ~= b.delta then
+		return a.delta > b.delta
+	end
+	return (a.ilvl or 0) > (b.ilvl or 0)
+end
+
+local function LevelOverlapLocal(minA, maxA, minB, maxB)
+	minA = tonumber(minA) or 1
+	maxA = tonumber(maxA) or 90
+	minB = tonumber(minB) or 1
+	maxB = tonumber(maxB) or 90
+	return minA <= maxB and minB <= maxA
+end
+
+function Upgrades:BuildSuggestion(info, source, extras)
+	if not info then
+		return nil
+	end
+	local safe, _, slot = self:CanUseItem(info)
+	local level = IW:PlayerLevel()
+	local required = self:GetRequiredLevel(info)
+	if not safe or not slot or required > level then
+		return nil
+	end
+	-- Belt-and-suspenders: if min-level is unknown/zero but the item power is
+	-- clearly a higher band (ilvl-80 ring on a level-10 alt), do not suggest it.
+	extras = extras or {}
+	if required <= 0 then
+		local ilvl = IW:Number(info.ilvl) or 0
+		if ilvl >= 40 and ilvl > (level + 15) then
+			return nil
+		end
+	end
+	local delta, equipped = self:GetDelta(info, slot)
+	if delta <= 0 then
+		return nil
+	end
+	return {
+		id = info.id,
+		name = info.name,
+		link = info.link,
+		icon = info.icon,
+		quality = info.quality,
+		ilvl = info.ilvl,
+		reqLevel = required,
+		slot = slot,
+		slotName = IW.Rules.SlotName(slot),
+		delta = delta,
+		equipped = equipped and equipped.ilvl or 0,
+		price = extras.price or self:GetAuctionatorPrice(info.id),
+		source = source,
+		sourceKind = extras.sourceKind,
+		vendorName = extras.vendorName,
+		vendorZone = extras.vendorZone,
+		vendorId = extras.vendorId,
+		merchantIndex = extras.merchantIndex,
+		baseData = extras.baseData,
+	}
+end
+
+function Upgrades:GetVendorSuggestions(limit)
+	if not IW.Vendors then
+		return {}
+	end
+	IW.Vendors:RequestItemData()
+	local list = {}
+	local seen = {}
+	local function add(record)
+		local id = tonumber(record and record.id)
+		if id and not seen[id] then
+			seen[id] = true
+			list[#list + 1] = record
+		end
+	end
+
+	-- Live merchant window always wins: exact stock and copper price.
+	local merchant = IW.Vendors.liveMerchant or IW.Vendors:ScanOpenMerchant()
+	if merchant and merchant.items then
+		for index = 1, #merchant.items do
+			local entry = merchant.items[index]
+			local info = ItemFromID(entry.id, entry.link)
+			local record = self:BuildSuggestion(info, "Vendor: " .. tostring(merchant.name or "open"), {
+				sourceKind = "merchant",
+				vendorName = merchant.name,
+				vendorZone = merchant.zone,
+				vendorId = merchant.npcID,
+				merchantIndex = entry.index,
+				price = (entry.price and entry.price > 0) and entry.price or nil,
+				baseData = not entry.link or IsSyntheticLink(entry.link, entry.id),
+			})
+			add(record)
+		end
+	end
+
+	local level = IW:PlayerLevel()
+	local faction = nil
+	do
+		local ok, value = pcall(UnitFactionGroup, "player")
+		if ok then
+			faction = value
+		end
+	end
+	local packs = IW.Vendors:GetRelevantPacks(level)
+	for p = 1, #packs do
+		local pack = packs[p].pack
+		for v = 1, #(pack.vendors or {}) do
+			local vendor = pack.vendors[v]
+			if (not vendor.faction or vendor.faction == "Neutral" or vendor.faction == faction)
+				and LevelOverlapLocal(vendor.minLevel or pack.minLevel, vendor.maxLevel or pack.maxLevel, level, level)
+			then
+				for i = 1, #(vendor.items or {}) do
+					local id = tonumber(vendor.items[i])
+					local info = id and ItemFromID(id) or nil
+					local record = self:BuildSuggestion(info, "Vendor: " .. tostring(vendor.name), {
+						sourceKind = "vendor",
+						vendorName = vendor.name,
+						vendorZone = vendor.zone,
+						vendorId = vendor.id,
+						baseData = true,
+					})
+					add(record)
+				end
+			end
+		end
+	end
+
+	table.sort(list, SuggestionSort)
+	while #list > (limit or 12) do
+		table.remove(list)
+	end
+	return list
+end
+
 function Upgrades:GetCatalogSuggestions(limit)
 	-- Fresh clients have not seen most catalog items yet. Ask the client to
 	-- populate its local cache; suggestions appear on the item-info event.
@@ -914,12 +1155,18 @@ function Upgrades:GetCatalogSuggestions(limit)
 	local list = {}
 	local seen = {}
 	local function add(record)
-		local id = tonumber(record.id) or record.id
+		local id = tonumber(record and record.id) or (record and record.id)
 		if id and not seen[id] then
 			seen[id] = true
 			list[#list + 1] = record
 		end
 	end
+
+	-- Chromie / capital vendor packs and the open merchant window.
+	for _, record in ipairs(self:GetVendorSuggestions(limit or 12)) do
+		add(record)
+	end
+
 	local wanted = {}
 	for _, id in ipairs(CATALOG_IDS) do
 		wanted[id] = true
@@ -941,33 +1188,43 @@ function Upgrades:GetCatalogSuggestions(limit)
 		local liveInfo = live[id]
 		local recordInfo = record and ItemFromID(record.id, record.link)
 		local info = liveInfo or recordInfo or ItemFromID(id)
-		local baseData = (not liveInfo or liveInfo.unverified) and (not recordInfo or IsSyntheticLink(record.link or recordInfo.link, id))
-		local safe, _, slot = self:CanUseItem(info)
-		local required = info and self:GetRequiredLevel(info) or 0
-		if (not liveInfo or liveInfo.unverified) and record then
-			local recorded = IW:Number(record.reqLevel) or 0
-			if recorded > required then
-				required = recorded
+		if info then
+			local baseData = (not liveInfo or liveInfo.unverified) and (not recordInfo or IsSyntheticLink(record.link or recordInfo.link, id))
+			local sourceKind = "catalog"
+			local sourceLabel = "AH / world drop"
+			local vendorName, vendorZone, vendorId
+			if liveInfo and liveInfo.liveSource == "bags" then
+				sourceKind, sourceLabel = "bags", "In your bags"
+			elseif liveInfo and liveInfo.liveSource == "auction" then
+				sourceKind, sourceLabel = "auction", "Auction House (browse)"
+			elseif liveInfo and liveInfo.liveSource == "tooltip" then
+				sourceKind, sourceLabel = "tooltip", "Recently inspected"
+			elseif IW.Vendors and IW.Vendors.FindVendorsForItem then
+				local hits = IW.Vendors:FindVendorsForItem(id, level)
+				if hits and hits[1] then
+					sourceKind = "vendor"
+					sourceLabel = "Vendor: " .. tostring(hits[1].name)
+					vendorName, vendorZone, vendorId = hits[1].name, hits[1].zone, hits[1].id
+				end
 			end
-		end
-		if safe and required <= level and slot then
-			local delta, equipped = self:GetDelta(info, slot)
-			if delta > 0 then
-				add({
-					id = info.id,
-					name = info.name,
-					link = info.link,
-					quality = info.quality,
-					ilvl = info.ilvl,
-					reqLevel = required,
-					slot = slot,
-					slotName = IW.Rules.SlotName(slot),
-					delta = delta,
-					equipped = equipped and equipped.ilvl or 0,
-					price = self:GetAuctionatorPrice(info.id),
-					source = "Catalog",
-					baseData = baseData,
-				})
+			local suggestion = self:BuildSuggestion(info, sourceLabel, {
+				sourceKind = sourceKind,
+				vendorName = vendorName,
+				vendorZone = vendorZone,
+				vendorId = vendorId,
+				baseData = baseData,
+			})
+			if suggestion then
+				local required = suggestion.reqLevel or 0
+				if (not liveInfo or liveInfo.unverified) and record then
+					local recorded = IW:Number(record.reqLevel) or 0
+					if recorded > required then
+						suggestion.reqLevel = recorded
+					end
+				end
+				if (suggestion.reqLevel or 0) <= level then
+					add(suggestion)
+				end
 			end
 		end
 	end
@@ -976,42 +1233,32 @@ function Upgrades:GetCatalogSuggestions(limit)
 		local liveInfo = numeric and live[numeric] or nil
 		local info = liveInfo or ItemFromID(record.id, record.link) or ItemFromID(record.id)
 		if info then
-			local safe, _, slot = self:CanUseItem(info)
-			local required = self:GetRequiredLevel(info)
-			if not liveInfo or liveInfo.unverified then
-				local recorded = IW:Number(record.reqLevel) or 0
-				if recorded > required then
-					required = recorded
-				end
+			local sourceKind = "tracked"
+			local sourceLabel = record.source or "Wishlist"
+			if liveInfo and liveInfo.liveSource == "bags" then
+				sourceKind, sourceLabel = "bags", "In your bags"
+			elseif liveInfo and liveInfo.liveSource == "auction" then
+				sourceKind, sourceLabel = "auction", "Auction House (browse)"
 			end
-			if safe and required <= level and slot then
-				local delta, equipped = self:GetDelta(info, slot)
-				if delta > 0 then
-					add({
-						id = info.id,
-						name = info.name,
-						link = info.link,
-						quality = info.quality,
-						ilvl = info.ilvl,
-						reqLevel = required,
-						slot = slot,
-						slotName = IW.Rules.SlotName(slot),
-						delta = delta,
-						equipped = equipped and equipped.ilvl or 0,
-						price = self:GetAuctionatorPrice(info.id),
-						source = record.source or "Tracked",
-						baseData = (not liveInfo or liveInfo.unverified) and (not record.link or IsSyntheticLink(record.link, info.id)),
-					})
+			local suggestion = self:BuildSuggestion(info, sourceLabel, {
+				sourceKind = sourceKind,
+				baseData = (not liveInfo or liveInfo.unverified) and (not record.link or IsSyntheticLink(record.link, info.id)),
+			})
+			if suggestion then
+				local required = suggestion.reqLevel or 0
+				if not liveInfo or liveInfo.unverified then
+					local recorded = IW:Number(record.reqLevel) or 0
+					if recorded > required then
+						suggestion.reqLevel = recorded
+					end
+				end
+				if (suggestion.reqLevel or 0) <= level then
+					add(suggestion)
 				end
 			end
 		end
 	end
-	table.sort(list, function(a, b)
-		if a.delta ~= b.delta then
-			return a.delta > b.delta
-		end
-		return (a.ilvl or 0) > (b.ilvl or 0)
-	end)
+	table.sort(list, SuggestionSort)
 	while #list > (limit or 12) do
 		table.remove(list)
 	end
@@ -1179,8 +1426,27 @@ IW:RegisterModule(function()
 		end
 	end)
 	IW:On("MERCHANT_SHOW", function()
+		if IW.Vendors then
+			IW.Vendors:ScanOpenMerchant()
+		end
 		if IW.UI then
 			IW.UI:Refresh()
+		end
+	end)
+	IW:On("MERCHANT_UPDATE", function()
+		if IW.Vendors then
+			IW.Vendors:ScanOpenMerchant()
+		end
+		if IW.UI and IW.UI.RefreshGear then
+			IW.UI:RefreshGear()
+		end
+	end)
+	IW:On("MERCHANT_CLOSED", function()
+		if IW.Vendors then
+			IW.Vendors:ClearLiveMerchant()
+		end
+		if IW.UI and IW.UI.RefreshGear then
+			IW.UI:RefreshGear()
 		end
 	end)
 	IW:On("AUCTION_HOUSE_SHOW", function()

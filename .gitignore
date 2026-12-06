@@ -1,6 +1,13 @@
-# Local tooling and chat attachments
+# Local Cursor / tooling noise (not part of the addon)
 .freebuff/
 .cloud-attachments/
+__pycache__/
+*.pyc
+.Python
+
+# Scratch exports from tools/
+Media/Achievements/_debug*
+Media/Achievements/_preview/
 
 # Release packaging
 dist/

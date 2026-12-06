@@ -2,27 +2,27 @@
 ## Title: Ironward
 ## Notes: Challenge guard, safe upgrade tooltips, custom achievements, and a full control hub.
 ## Author: Ironward
-## Version: 1.2.1
+## Version: 1.2.3
 ## SavedVariables: IronwardDB
 ## SavedVariablesPerCharacter: IronwardCharDB
-## OptionalDeps: Auctionator, ElvUI, RealUI, GW2UI
+## OptionalDeps: Auctionator, EllesmereUI, ElvUI, RealUI, GW2UI
 ## IconTexture: Interface\AddOns\Ironward\Media\IronwardLogo.tga
 ## Category: Miscellaneous
 ## X-Curse-Project-ID: 1854308
 ## X-Website: https://github.com/Co2Noss/Ironward
 
-# Install this folder as Interface\AddOns\Ironward so the TOC filename,
-# folder name, and texture paths all match.
-# Lua\ holds the source files, loaded in this order: Core creates the addon
-# API first; Theme holds the palettes; Profiles and Rules feed the achievement
-# and upgrade modules; UI builds last. Media\ holds the brand textures and Media\Logos\ the per
-# challenge badges.
+# ADDON FILES (this TOC + Lua\ + Media\). Install the repo root as
+# Interface\AddOns\Ironward so the TOC name, folder name, and texture paths match.
+# docs\ and tools\ are repo-only and are not loaded by the client.
+# Load order: Core API, Theme, Profiles/Rules, Achievements, Vendors, Upgrades,
+# Changelog, then UI.
 
 Lua\Core.lua
 Lua\Theme.lua
 Lua\Profiles.lua
 Lua\Rules.lua
 Lua\Achievements.lua
+Lua\Vendors.lua
 Lua\Upgrades.lua
 Lua\Changelog.lua
 Lua\UI.lua

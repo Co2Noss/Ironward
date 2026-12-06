@@ -3,21 +3,22 @@
 [![Release](https://github.com/Co2Noss/Ironward/actions/workflows/release.yml/badge.svg)](https://github.com/Co2Noss/Ironward/actions/workflows/release.yml)
 [![Discord](https://img.shields.io/badge/Discord-Join%20the%20Ironward%20Discord-5865F2?logo=discord&logoColor=white)](https://discord.gg/wyGwzUSb6k)
 
-Ironward is a World of Warcraft **Retail** addon for self-imposed challenge runs. Pick a ruleset and Ironward watches the gear you equip, the buffs and consumables you use, and the content you enter. Warnings reach you in chat and on screen before a shortcut turns into a broken run, and one hub keeps the rules, upgrades, achievements, and history together.
+Ironward is a World of Warcraft **Retail** addon for self-imposed challenge runs. Pick a ruleset and Ironward watches the gear you equip, the buffs and consumables you use, and the content you enter. Warnings land on the banner, status dashboard, and Activity Log by default (optional chat alerts in **Rules & Settings**), and one hub keeps the rules, upgrades, achievements, and history together.
+
+Ironward exists because of the community at [wowchallenges.com](https://wowchallenges.com/) — not a sponsor or affiliate. From **level 10**, register your character there to join the public challenge leaderboard.
 
 For support and feedback, join the [Ironward Discord](https://discord.gg/wyGwzUSb6k).
 
 ## Highlights
 
 - **Seven rulesets:** Iron Man, Green Man, Tin Man, Pacifist, Working Man, Bloodthirsty, and a fully configurable Custom ruleset.
-- **Rulesets are per character.** Each character chooses its own challenge; the account shares the achievements.
-- **Account-wide achievements.** Every character on every realm fills one list, and earned cards show which character earned them.
-- **81 achievements**, including a nine-step level 10-90 ladder for each of the seven rulesets (63 ladder achievements).
+- **Challenge lock:** new characters pick a ruleset on login and lock it for that character. Custom switches still work when Custom is locked in; the account shares the achievements.
+- **Account-wide achievements** with custom art for the named milestones, plus a nine-step level 10-90 ladder for each ruleset (81 achievements total).
 - **Characters dashboard** with level, level cap, rested XP, ruleset, class, realm, and last-seen time for every Ironward character.
-- **Gear guidance:** slot-by-slot scanning, safe-upgrade tooltips with live item-link required-level checks, a wishlist, and a filter for the slots that need attention.
-- **Mini-HUD and minimap button** showing the active ruleset, weakest slot, and warning count.
-- **UI themes:** Blizzard Dragonflight by default, with Ironward, ElvUI, RealUI and GW2UI palettes and an Auto option that follows a loaded UI addon.
-- **Changes tab** with the version history, also summarized in [CHANGELOG.md](CHANGELOG.md).
+- **Gear guidance:** slot-by-slot scanning, hover tooltips with equipped compare, Chromie Time / War Within / Midnight vendor packs, live merchant scans, bags & AH suggestions, a wishlist, and a filter for the slots that need attention.
+- **Status dashboard and minimap button** showing the active ruleset, level, green/yellow/red status, and live warnings.
+- **UI themes:** Blizzard Dragonflight by default, with Ironward, ElvUI, RealUI, GW2UI and EllesmereUI palettes and an Auto option that follows a loaded UI addon. Themes apply instantly.
+- **Changes tab** with collapsible version cards, also summarized in [CHANGELOG.md](CHANGELOG.md).
 - **Auctionator support** is optional; nothing else is required.
 
 ## Requirements
@@ -39,13 +40,14 @@ Install from [CurseForge](https://www.curseforge.com/wow/addons/ironward), or do
 
 ## Quick start
 
-1. Type `/iw` (or `/ironward`) to open the hub.
-2. Open **Rules & Settings**, choose a ruleset, and confirm it for this character.
+1. On first login with a new character, pick a challenge and click **Lock challenge**. That ruleset stays fixed for the character.
+2. Type `/iw` (or `/ironward`) to open the hub.
 3. Play normally. Ironward scans equipment, buffs, and activities and warns you about violations.
-4. Use **Gear Upgrades** to see what each slot needs and **Achievements** to follow the run.
-5. If the window ends up off screen, `/iw reset` restores its position and scale.
+4. From **level 10**, register on [wowchallenges.com](https://wowchallenges.com/) so your character appears on the community leaderboard (Overview → **WoW Challenges** copies the link).
+5. Use **Gear Upgrades** to see what each slot needs and **Achievements** to follow the run.
+6. If the window ends up off screen, `/iw reset` restores its position and scale.
 
-Switching rulesets on a character is allowed, but ladder credit starts at the level the new ruleset was first played. Tiers reached on the old ruleset do not backfill the new one.
+Rulesets are locked per character after confirm. Custom still lets you tweak its switches; you cannot switch to a different preset on that character. Ladder credit starts at the level the ruleset was first played.
 
 ## Rulesets
 
@@ -73,7 +75,9 @@ Achievement records are account-wide (`IronwardDB.achievements`), so alts on dif
 
 ## UI themes
 
-Ironward uses the standard Blizzard Dragonflight look by default: the hub and its panels are drawn with Blizzard's own frame art (the metal window border, rock background, top highlight and recessed content panels used by the Blizzard panel templates), and the mini-HUD and achievement toast use the native tooltip chrome. **Rules & Settings → UI theme** chooses another palette: Ironward (emerald), ElvUI, RealUI or GW2UI. Those presets use painted backdrops instead, so they stay flat and close to their host UI. **Auto** matches whichever of those UI addons is loaded. The setting is account-wide and applies after `/reload`.
+Ironward uses the standard Blizzard Dragonflight look by default: the hub and its panels are drawn with Blizzard's own frame art (the metal window border, rock background, top highlight and recessed content panels used by the Blizzard panel templates), and the status dashboard and achievement toast use the native tooltip chrome. Inset panels use the thin left and right inset edge atlases from Blizzard's panel layout.
+
+**Rules & Settings → UI theme** chooses another palette: Ironward (emerald), ElvUI, RealUI, GW2UI or EllesmereUI (warm near-black with a teal accent). Those presets use painted backdrops instead, so they stay flat and close to their host UI. **Auto** matches whichever of those UI addons is loaded. The setting is account-wide and the open hub, status dashboard, banner and toast restyle immediately; no `/reload` is needed.
 
 ## Characters dashboard
 
@@ -97,23 +101,23 @@ Everything else is a toggle in the hub.
 
 ## Repository layout
 
+This repo root **is** the addon folder (`Interface\AddOns\Ironward`). Only the **Addon** block is loaded by WoW and packaged for CurseForge.
+
 ```
-Ironward.toc              Addon manifest and load order
-Lua/Core.lua              Saved variables, events, warnings, commands
-Lua/Theme.lua             Theme palettes, Blizzard panel art and backdrops
-Lua/Profiles.lua          Built-in rulesets
-Lua/Rules.lua             Rule checks and scanning
-Lua/Achievements.lua      Definitions, account-wide records, ladder credit
-Lua/Upgrades.lua          Upgrade and wishlist logic
-Lua/Changelog.lua         In-game version history
-Lua/UI.lua                Hub, tabs, HUD, minimap button, banners
-Media/                    Branding and ruleset badges
-curseforge.md             CurseForge project description
-CHANGELOG.md              Repository changelog
-.github/workflows/        Packaging and release automation
+# --- Addon (ships) ---
+Ironward.toc              Manifest + Lua load order
+Lua/                      All addon source
+Media/                    Logos, brand art, achievement icons
+
+# --- Repo only (not loaded by WoW) ---
+README.md                 GitHub readme
+CHANGELOG.md              Release notes (also mirrored in-game)
+docs/curseforge.md        CurseForge project description
+tools/                    Icon rebuild scripts
+.github/workflows/        Package + release automation
 ```
 
-The folder name must be `Ironward` so the TOC filename and texture paths match.
+See [`tools/README.md`](tools/README.md) for the icon helpers.
 
 ## Development
 
@@ -151,7 +155,7 @@ Every publication run must be a tag: the workflow refuses to upload or create a 
 The upload API cannot change the project's Main File or description, so finish each release in the CurseForge author dashboard:
 
 1. Confirm the new file is the project's **Main File**; CurseForge promotes the newest approved release automatically.
-2. Paste [`curseforge.md`](curseforge.md) into the project **Description** with the dashboard's **Markdown** editor selected.
+2. Paste [`docs/curseforge.md`](docs/curseforge.md) into the project **Description** with the dashboard's **Markdown** editor selected.
 
 The description includes the Discord invite for support and feedback.
 
