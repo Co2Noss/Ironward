@@ -2,7 +2,7 @@
 ## Title: Ironward
 ## Notes: Challenge guard, safe upgrade tooltips, custom achievements, and a full control hub.
 ## Author: Ironward
-## Version: 1.2.3
+## Version: 1.2.4
 ## SavedVariables: IronwardDB
 ## SavedVariablesPerCharacter: IronwardCharDB
 ## OptionalDeps: Auctionator, EllesmereUI, ElvUI, RealUI, GW2UI

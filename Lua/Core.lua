@@ -12,7 +12,7 @@ end
 _G.Ironward = IW
 
 IW.name = "Ironward"
-IW.version = "1.2.3"
+IW.version = "1.2.4"
 IW.media = "Interface\\AddOns\\" .. tostring(addonName) .. "\\Media\\"
 -- Community leaderboards that inspired this addon. Not a sponsor or affiliate.
 IW.WOWCHALLENGES_URL = "https://wowchallenges.com/"
@@ -28,10 +28,12 @@ IW.DB_DEFAULTS = {
 		alertSound = true,
 		banner = true,
 		chatAlerts = false,
-		toastStyle = "gold",
 		theme = "blizzard",
 		announceGuild = false,
 		announceChat = false,
+		-- Soft public line when an Ironward achievement unlocks. Emote is on by
+		-- default; Say stays opt-in so cities are not flooded.
+		announceEmote = true,
 		auctionator = true,
 		showMinimap = true,
 		showHud = true,
@@ -60,15 +62,18 @@ IW.CHAR_DEFAULTS = {
 		banGems = false,
 		banEnchants = false,
 		requireGreenBy20 = false,
+		requireProfessionBy21 = false,
 		allowProfessions = true,
 		allowFood = true,
 		allowPotions = true,
+		allowFlasks = true,
 		allowGroups = true,
 		allowDungeons = true,
 		allowRaids = true,
 		allowScenarios = true,
 		allowPvP = true,
 		allowHealthstone = true,
+		limitQuests = false,
 		noKills = false,
 	},
 	stats = {
@@ -76,6 +81,7 @@ IW.CHAR_DEFAULTS = {
 		deaths = 0,
 		kills = 0,
 		pvpKills = 0,
+		questTurnIns = 0,
 		warnings = 0,
 	},
 	hudPoint = { "TOP", "TOP", 0, -160 },
@@ -572,14 +578,22 @@ function IW:PlayAlert(severity)
 end
 
 function IW:Announce(message)
-	if not message or not self.db then
+	if not message or not self.db or not self.db.settings then
 		return
 	end
-	if self.db.settings.announceGuild and IsInGuild and IsInGuild() then
-		pcall(SendChatMessage, tostring(message), "GUILD")
+	local text = tostring(message)
+	if #text > 255 then
+		text = text:sub(1, 252) .. "..."
+	end
+	-- announceEmote defaults on (nil counts as enabled for older saved vars).
+	if self.db.settings.announceEmote ~= false then
+		pcall(SendChatMessage, text, "EMOTE")
 	end
 	if self.db.settings.announceChat then
-		pcall(SendChatMessage, tostring(message), "SAY")
+		pcall(SendChatMessage, text, "SAY")
+	end
+	if self.db.settings.announceGuild and IsInGuild and IsInGuild() then
+		pcall(SendChatMessage, text, "GUILD")
 	end
 end
 
@@ -636,13 +650,48 @@ function IW:RecordKill(pvp)
 	if pvp then
 		self.charDB.stats.pvpKills = (tonumber(self.charDB.stats.pvpKills) or 0) + 1
 	end
+	-- wowchallenges Pacifist: <=10 kills with 0 KB stays green; 1-2 KB yellow;
+	-- 3+ KB or >10 kills red. Ironward only sees killing blows, so treat each
+	-- recorded kill as a KB and escalate severity from the running total.
 	if self:Allowed("noKills") then
-		self:Warn("pacifist:kill", "red", "Pacifist: you killed an enemy.", "Pacifist forbids killing blows.", { test = false })
+		local kills = tonumber(self.charDB.stats.kills) or 0
+		local severity = "red"
+		local detail = "Pacifist forbids killing blows."
+		if kills <= 2 then
+			severity = "yellow"
+			detail = "wowchallenges yellow-flags 1-2 killing blows (red at 3+ or over 10 kills)."
+		end
+		self:Warn("pacifist:kill", severity,
+			"Pacifist: killing blow #" .. kills .. ".",
+			detail, { test = false })
 	end
 	self:UpdateUI()
 	if self.Achievements then
 		self.Achievements:Update()
 	end
+end
+
+-- Bloodthirsty tracks quest turn-ins after lock. Race/class intro and a few
+-- expansion unlocks are exempt on wowchallenges.com; Ironward counts every
+-- turn-in and warns so the player can abandon extras against that allowlist.
+function IW:RecordQuestTurnIn()
+	if not self.charDB or not self:IsProfileLocked() or not self:Allowed("limitQuests") then
+		return
+	end
+	self.charDB.stats.questTurnIns = (tonumber(self.charDB.stats.questTurnIns) or 0) + 1
+	local count = tonumber(self.charDB.stats.questTurnIns) or 0
+	if count >= 10 then
+		self:Warn("quest:limit", "red",
+			"Bloodthirsty: " .. count .. " quest turn-ins (red at 10+).",
+			"Only the wowchallenges.com allowlist is permitted. Abandon extras.")
+	elseif count >= 5 then
+		self:Warn("quest:limit", "yellow",
+			"Bloodthirsty: " .. count .. " quest turn-ins (yellow at 5-9).",
+			"Only the wowchallenges.com allowlist is permitted.")
+	else
+		self:ClearWarning("quest:limit", true)
+	end
+	self:UpdateUI()
 end
 
 -- WoW does not expose other characters' levels, so every character stores a
@@ -692,6 +741,36 @@ function IW:RecordCharacter(force)
 	}
 end
 
+-- Drop a snapshot from the Characters tab (deleted toons, alts you no longer
+-- track). The active character is refused because the next login rewrite would
+-- just recreate it.
+function IW:RemoveCharacter(key)
+	if not self.db or type(self.db.characters) ~= "table" or type(key) ~= "string" or key == "" then
+		return false
+	end
+	local record = self.db.characters[key]
+	if not record then
+		-- Older snapshots may only match by composed realm-name.
+		for storedKey, stored in pairs(self.db.characters) do
+			if stored and (stored.key == key or (stored.realm and stored.name and (stored.realm .. "-" .. stored.name) == key)) then
+				key = storedKey
+				record = stored
+				break
+			end
+		end
+	end
+	if not record then
+		return false
+	end
+	local realm = (GetRealmName and GetRealmName()) or ""
+	local name = UnitName and UnitName("player")
+	if record.name == name and record.realm == realm then
+		return false
+	end
+	self.db.characters[key] = nil
+	return true
+end
+
 function IW:IsProfileLocked()
 	return self.charDB and self.charDB.profileLocked and true or false
 end
@@ -734,6 +813,11 @@ function IW:SetProfile(key, options)
 	self.charDB.profile = profile.key
 	if options.lock then
 		self.charDB.profileLocked = true
+		-- Bloodthirsty quest cap starts at lock so earlier leveling does not
+		-- immediately red-flag a fresh challenger.
+		if profile.limitQuests then
+			self.charDB.stats.questTurnIns = 0
+		end
 	end
 	if self.Achievements and self.Achievements.StartLadder then
 		self.Achievements:StartLadder(profile.key)
@@ -748,6 +832,8 @@ function IW:SetProfile(key, options)
 				or warningKey:find("^level:")
 				or warningKey:find("^healthstone:")
 				or warningKey:find("^profession:")
+				or warningKey:find("^quest:")
+				or warningKey:find("^pacifist:")
 			then
 				self.warnings[warningKey] = nil
 			end
@@ -787,6 +873,50 @@ function IW:ResetUI()
 		self.UI:ApplyPositions()
 		self.UI:Refresh()
 	end
+end
+
+-- Wipe account progress and this character's challenge state. Keeps UI theme,
+-- window positions, and Custom rule toggles. Challenge lock is cleared so the
+-- picker opens again on this character.
+function IW:FactoryReset()
+	if not self.db or not self.charDB then
+		return false
+	end
+	self.db.achievements = {}
+	self.db.characters = {}
+	self.db.changelogSeen = ""
+	self.db.seenWelcome = false
+	self.warnings = {}
+	self.charDB.log = {}
+	self.charDB.wishlist = {}
+	self.charDB.history = {}
+	self.charDB.flags = {}
+	self.charDB.stats = CopyTable(self.CHAR_DEFAULTS.stats)
+	self.charDB.ladderTiers = {}
+	self.charDB.ladderStart = {}
+	self.charDB.ladderLastLevel = nil
+	self.charDB.achievements = nil
+	self.charDB.profileLocked = false
+	self.profilePickerShown = false
+	self.hasUnseenChanges = true
+	self:RefreshStats()
+	if self.Achievements and self.Achievements.StartLadder then
+		self.Achievements:StartLadder(self.charDB.profile)
+	end
+	if self.Rules then
+		self.Rules:CheckAll()
+	end
+	if self.UI then
+		self.UI:Refresh()
+		if self.UI.RefreshLogo then
+			self.UI:RefreshLogo()
+		end
+		if self.UI.ShowProfilePicker then
+			self.UI:ShowProfilePicker()
+		end
+	end
+	self:Print("Ironward reset: characters and achievements cleared. Pick a challenge when ready.")
+	return true
 end
 
 function IW:HandleSlash(msg)

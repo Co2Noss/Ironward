@@ -91,6 +91,7 @@ Theme.themes = {
 			red = C(0.95, 0.30, 0.24, 1),
 			yellow = C(0.98, 0.78, 0.28, 1),
 			ok = C(0.40, 0.90, 0.50, 1),
+			info = C(0.43, 0.78, 1.00, 1),
 			buttonBg = C(0.11, 0.11, 0.12, 0.98),
 			buttonBorder = C(0.36, 0.32, 0.25, 1),
 			buttonHoverBg = C(0.18, 0.16, 0.12, 0.99),
@@ -110,7 +111,6 @@ Theme.themes = {
 			toastBg = C(0.08, 0.08, 0.09, 0.97),
 			toastBorder = C(0.92, 0.91, 0.86, 1),
 			toastGlow = C(0.90, 0.70, 0.20, 0.08),
-			toastGlowEmerald = C(0.20, 0.85, 0.40, 0.10),
 			toastTitle = C(0.98, 0.84, 0.38, 1),
 			barEarned = C(0.78, 0.60, 0.22, 1),
 			barUnearned = C(0.32, 0.31, 0.28, 1),
@@ -134,6 +134,7 @@ Theme.themes = {
 			red = C(0.96, 0.30, 0.25, 1),
 			yellow = C(0.95, 0.78, 0.22, 1),
 			ok = C(0.30, 0.95, 0.52, 1),
+			info = C(0.55, 0.90, 1.00, 1),
 			buttonBg = C(0.04, 0.10, 0.06, 0.96),
 			buttonBorder = C(0.20, 0.42, 0.24, 1),
 			buttonHoverBg = C(0.06, 0.16, 0.09, 0.98),
@@ -153,7 +154,6 @@ Theme.themes = {
 			toastBg = C(0.06, 0.05, 0.02, 0.97),
 			toastBorder = C(0.92, 0.72, 0.22, 1),
 			toastGlow = C(0.90, 0.70, 0.20, 0.08),
-			toastGlowEmerald = C(0.20, 0.85, 0.40, 0.10),
 			toastTitle = C(0.98, 0.84, 0.38, 1),
 			barEarned = C(0.30, 0.85, 0.42, 1),
 			barUnearned = C(0.32, 0.48, 0.34, 1),
@@ -177,6 +177,7 @@ Theme.themes = {
 			red = C(0.90, 0.25, 0.20, 1),
 			yellow = C(0.95, 0.75, 0.25, 1),
 			ok = C(0.20, 0.85, 0.40, 1),
+			info = C(0.45, 0.82, 1.00, 1),
 			buttonBg = C(0.09, 0.09, 0.09, 0.98),
 			buttonBorder = C(0.25, 0.25, 0.25, 1),
 			buttonHoverBg = C(0.14, 0.14, 0.14, 1),
@@ -196,7 +197,6 @@ Theme.themes = {
 			toastBg = C(0.06, 0.06, 0.06, 0.97),
 			toastBorder = C(0.09, 0.68, 1.00, 1),
 			toastGlow = C(0.09, 0.55, 0.80, 0.10),
-			toastGlowEmerald = C(0.20, 0.80, 0.40, 0.10),
 			toastTitle = C(0.55, 0.85, 1.00, 1),
 			barEarned = C(0.09, 0.60, 0.90, 1),
 			barUnearned = C(0.30, 0.30, 0.30, 1),
@@ -220,6 +220,7 @@ Theme.themes = {
 			red = C(0.92, 0.30, 0.28, 1),
 			yellow = C(0.92, 0.75, 0.30, 1),
 			ok = C(0.35, 0.88, 0.55, 1),
+			info = C(0.55, 0.75, 0.98, 1),
 			buttonBg = C(0.07, 0.08, 0.10, 0.98),
 			buttonBorder = C(0.24, 0.28, 0.34, 1),
 			buttonHoverBg = C(0.11, 0.13, 0.16, 1),
@@ -239,7 +240,6 @@ Theme.themes = {
 			toastBg = C(0.06, 0.06, 0.08, 0.97),
 			toastBorder = C(0.55, 0.75, 0.98, 1),
 			toastGlow = C(0.40, 0.60, 0.90, 0.10),
-			toastGlowEmerald = C(0.25, 0.80, 0.50, 0.10),
 			toastTitle = C(0.70, 0.85, 1.00, 1),
 			barEarned = C(0.40, 0.62, 0.92, 1),
 			barUnearned = C(0.28, 0.30, 0.36, 1),
@@ -266,6 +266,7 @@ Theme.themes = {
 			red = C(0.92, 0.30, 0.22, 1),
 			yellow = C(0.95, 0.76, 0.30, 1),
 			ok = C(0.45, 0.85, 0.45, 1),
+			info = C(0.70, 0.88, 1.00, 1),
 			buttonBg = C(0.12, 0.10, 0.07, 0.98),
 			buttonBorder = C(0.42, 0.36, 0.26, 1),
 			buttonHoverBg = C(0.20, 0.16, 0.10, 1),
@@ -285,7 +286,6 @@ Theme.themes = {
 			toastBg = C(0.12, 0.09, 0.05, 0.97),
 			toastBorder = C(0.92, 0.74, 0.36, 1),
 			toastGlow = C(0.90, 0.70, 0.30, 0.10),
-			toastGlowEmerald = C(0.25, 0.80, 0.45, 0.10),
 			toastTitle = C(0.98, 0.86, 0.52, 1),
 			barEarned = C(0.82, 0.64, 0.28, 1),
 			barUnearned = C(0.34, 0.30, 0.24, 1),
@@ -311,6 +311,7 @@ Theme.themes = {
 			red = C(0.94, 0.32, 0.28, 1),
 			yellow = C(0.94, 0.73, 0.36, 1),
 			ok = C(0.047, 0.824, 0.616, 1),
+			info = C(0.55, 0.85, 0.95, 1),
 			buttonBg = C(0.075, 0.063, 0.051, 0.98),
 			buttonBorder = C(0.20, 0.20, 0.19, 1),
 			buttonHoverBg = C(0.11, 0.10, 0.08, 1),
@@ -330,7 +331,6 @@ Theme.themes = {
 			toastBg = C(0.063, 0.051, 0.039, 0.97),
 			toastBorder = C(0.047, 0.824, 0.616, 1),
 			toastGlow = C(0.047, 0.824, 0.616, 0.10),
-			toastGlowEmerald = C(0.047, 0.824, 0.616, 0.10),
 			toastTitle = C(0.047, 0.824, 0.616, 1),
 			barEarned = C(0.047, 0.824, 0.616, 1),
 			barUnearned = C(0.26, 0.26, 0.24, 1),
@@ -449,9 +449,10 @@ function Theme:StripNineSlice(frame)
 end
 
 -- Replaces the painted backdrop on a frame with Blizzard's own panel chrome.
--- "window" is the outer metal frame, "panel" the recessed content panel, and
--- "tooltip" keeps the painted tooltip backdrop (native tooltip art, used for
--- the floating HUD and toast). Returns true when the art was applied.
+-- "window" is the outer metal frame, "panel" the recessed content panel (also
+-- used by the achievement toast so Blizzard theme toasts match the hub), and
+-- "tooltip" keeps the painted tooltip backdrop (floating HUD). Returns true
+-- when the art was applied.
 function Theme:ApplyChrome(frame, variant)
 	if variant == "tooltip" or not self:UsesArt() then
 		return false

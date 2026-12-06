@@ -1,7 +1,7 @@
 -- Ironward profiles.
--- Seven built-in challenge presets. Custom reads its rule values from
--- IronwardCharDB.customRules; the built-ins also expose those values to the UI
--- so the Rules tab can explain what each preset enforces.
+-- Built-in presets mirror https://wowchallenges.com/ challenge rules. Custom
+-- reads its values from IronwardCharDB.customRules; the built-ins expose the
+-- same fields so the Rules tab can explain what each preset enforces.
 
 local _, IW = ...
 
@@ -19,28 +19,41 @@ local function AddProfile(definition)
 	definition.banGems = definition.banGems and true or false
 	definition.banEnchants = definition.banEnchants and true or false
 	definition.requireGreenBy20 = definition.requireGreenBy20 and true or false
+	definition.requireProfessionBy21 = definition.requireProfessionBy21 and true or false
 	definition.allowProfessions = definition.allowProfessions and true or false
 	definition.allowFood = definition.allowFood and true or false
 	definition.allowPotions = definition.allowPotions and true or false
+	definition.allowFlasks = definition.allowFlasks and true or false
 	definition.allowGroups = definition.allowGroups and true or false
 	definition.allowDungeons = definition.allowDungeons and true or false
 	definition.allowRaids = definition.allowRaids and true or false
 	definition.allowScenarios = definition.allowScenarios and true or false
 	definition.allowPvP = definition.allowPvP and true or false
 	definition.allowHealthstone = definition.allowHealthstone and true or false
+	definition.teamHealthstone = definition.teamHealthstone and true or false
+	definition.limitQuests = definition.limitQuests and true or false
 	definition.noKills = definition.noKills and true or false
+	definition.team = definition.team and true or false
 	definition.custom = definition.custom and true or false
+	-- Raid-target token for milestone chat lines (e.g. {skull}, {triangle}).
+	definition.announceMarker = definition.announceMarker or "{skull}"
 	Profiles.list[#Profiles.list + 1] = definition
 	Profiles.byKey[definition.key] = definition
 	return definition
 end
+
+-- Solo presets: no groups for help, no dungeons/raids/scenarios/delves,
+-- no battlegrounds or arenas. War Mode itself is allowed by wowchallenges.
+-- Team presets (Iron/Green/Blood Team) allow a 2-5 player party and dungeons;
+-- one death ends the whole team on the site.
 
 AddProfile({
 	key = "greenman",
 	logo = "LogoGreenman.tga",
 	name = "Green Man",
 	category = "Green Man",
-	description = "Green gear (Uncommon) or lower. No gems, sockets, or enchants. At least one green equipped before level 20.",
+	announceMarker = "{triangle}",
+	description = "Solo green run. Green or lower, no gems/enchants, ≥1 green by 20. No groups, dungeons, raids, delves, BGs, professions, food buffs, or potions. Team variant: Green Team.",
 	maxQuality = 2,
 	banGems = true,
 	banEnchants = true,
@@ -48,8 +61,32 @@ AddProfile({
 	allowProfessions = false,
 	allowFood = false,
 	allowPotions = false,
+	allowFlasks = false,
 	allowGroups = false,
 	allowDungeons = false,
+	allowRaids = false,
+	allowScenarios = false,
+	allowPvP = false,
+	allowHealthstone = false,
+})
+
+AddProfile({
+	key = "greenteam",
+	logo = "LogoGreenteam.tga",
+	name = "Green Team",
+	category = "Green Man",
+	announceMarker = "{triangle}",
+	description = "Party of 2-5 on wowchallenges Green Team rules. Green or lower, no enchants. Groups and dungeons OK; no raids, delves, BGs, professions, food buffs, or potions. Healthstones OK while a Warlock is in the party.",
+	maxQuality = 2,
+	banEnchants = true,
+	team = true,
+	teamHealthstone = true,
+	allowProfessions = false,
+	allowFood = false,
+	allowPotions = false,
+	allowFlasks = false,
+	allowGroups = true,
+	allowDungeons = true,
 	allowRaids = false,
 	allowScenarios = false,
 	allowPvP = false,
@@ -61,13 +98,39 @@ AddProfile({
 	logo = "LogoIronman.tga",
 	name = "Iron Man",
 	category = "Iron Man",
-	description = "White and grey gear only. No groups, dungeons, raids, scenarios, PvP, food, potions, or professions.",
+	announceMarker = "{skull}",
+	description = "Solo white/grey run. No enchants, groups, dungeons, raids, delves, BGs, professions, food buffs, potions, or non-Warlock healthstones. Team variant: Iron Team.",
 	maxQuality = 1,
+	banEnchants = true,
 	allowProfessions = false,
 	allowFood = false,
 	allowPotions = false,
+	allowFlasks = false,
 	allowGroups = false,
 	allowDungeons = false,
+	allowRaids = false,
+	allowScenarios = false,
+	allowPvP = false,
+	allowHealthstone = false,
+})
+
+AddProfile({
+	key = "ironteam",
+	logo = "LogoIronteam.tga",
+	name = "Iron Team",
+	category = "Iron Man",
+	announceMarker = "{skull}",
+	description = "Party of 2-5 on wowchallenges Iron Team rules. White/grey only, no enchants. Groups and dungeons OK; no raids, delves, BGs, professions, food buffs, or potions. Healthstones OK while a Warlock is in the party.",
+	maxQuality = 1,
+	banEnchants = true,
+	team = true,
+	teamHealthstone = true,
+	allowProfessions = false,
+	allowFood = false,
+	allowPotions = false,
+	allowFlasks = false,
+	allowGroups = true,
+	allowDungeons = true,
 	allowRaids = false,
 	allowScenarios = false,
 	allowPvP = false,
@@ -79,12 +142,15 @@ AddProfile({
 	logo = "LogoPacifist.tga",
 	name = "Pacifist",
 	category = "Pacifist",
-	description = "White and grey gear only. No killing blows, groups, dungeons, raids, scenarios, PvP, food, or potions.",
+	announceMarker = "{diamond}",
+	description = "White and grey gear only. No killing blows (wowchallenges allows up to 10 non-KB kills). Professions allowed. Solo only — no groups, dungeons, raids, delves, BGs, food buffs, or potions.",
 	maxQuality = 1,
+	banEnchants = true,
 	noKills = true,
 	allowProfessions = true,
 	allowFood = false,
 	allowPotions = false,
+	allowFlasks = false,
 	allowGroups = false,
 	allowDungeons = false,
 	allowRaids = false,
@@ -98,19 +164,20 @@ AddProfile({
 	logo = "LogoTinman.tga",
 	name = "Tin Man",
 	category = "Iron Man",
-	description = "White and grey gear only. No sockets, gems, or enchants. No groups, dungeons, raids, scenarios, PvP, or professions.",
+	announceMarker = "{moon}",
+	description = "White and grey gear only. No enchants. Deaths, food buffs, healing/mana potions, and healthstones are allowed. No elixirs or flasks. Solo only — no groups, dungeons, raids, delves, BGs, or professions.",
 	maxQuality = 1,
-	banGems = true,
 	banEnchants = true,
 	allowProfessions = false,
-	allowFood = false,
-	allowPotions = false,
+	allowFood = true,
+	allowPotions = true,
+	allowFlasks = false,
 	allowGroups = false,
 	allowDungeons = false,
 	allowRaids = false,
 	allowScenarios = false,
 	allowPvP = false,
-	allowHealthstone = false,
+	allowHealthstone = true,
 })
 
 AddProfile({
@@ -118,11 +185,15 @@ AddProfile({
 	logo = "LogoWorkingman.tga",
 	name = "Working Man",
 	category = "General",
-	description = "Green gear or lower with professions allowed. No groups, dungeons, raids, scenarios, or PvP.",
-	maxQuality = 2,
+	announceMarker = "{star}",
+	description = "White and grey gear only (profession crafts still must stay white). All professions allowed — learn at least one by level 21. Solo only — no groups, dungeons, raids, delves, BGs, food buffs, or potions.",
+	maxQuality = 1,
+	banEnchants = true,
+	requireProfessionBy21 = true,
 	allowProfessions = true,
-	allowFood = true,
-	allowPotions = true,
+	allowFood = false,
+	allowPotions = false,
+	allowFlasks = false,
 	allowGroups = false,
 	allowDungeons = false,
 	allowRaids = false,
@@ -136,29 +207,59 @@ AddProfile({
 	logo = "LogoBloodthirsty.tga",
 	name = "Bloodthirsty",
 	category = "General",
-	description = "Green gear or lower. PvP, groups, dungeons, and professions are allowed; raids and scenarios are not.",
+	announceMarker = "{cross}",
+	description = "Solo kill-leveling. Green or lower, no enchants, minimal quests (wowchallenges allowlist). No groups, dungeons, raids, delves, BGs, professions, food buffs, or potions. Team variant: Blood Team (white gear).",
 	maxQuality = 2,
-	allowProfessions = true,
-	allowFood = true,
-	allowPotions = true,
+	banEnchants = true,
+	limitQuests = true,
+	allowProfessions = false,
+	allowFood = false,
+	allowPotions = false,
+	allowFlasks = false,
+	allowGroups = false,
+	allowDungeons = false,
+	allowRaids = false,
+	allowScenarios = false,
+	allowPvP = false,
+	allowHealthstone = false,
+})
+
+AddProfile({
+	key = "bloodteam",
+	logo = "LogoBloodteam.tga",
+	name = "Blood Team",
+	category = "General",
+	announceMarker = "{cross}",
+	description = "Party of 2-5 on wowchallenges Blood Team rules. White/grey only (not green), no enchants, minimal quests. Groups and dungeons OK; no raids, delves, BGs, professions, food buffs, or potions. Healthstones OK while a Warlock is in the party.",
+	maxQuality = 1,
+	banEnchants = true,
+	limitQuests = true,
+	team = true,
+	teamHealthstone = true,
+	allowProfessions = false,
+	allowFood = false,
+	allowPotions = false,
+	allowFlasks = false,
 	allowGroups = true,
 	allowDungeons = true,
 	allowRaids = false,
 	allowScenarios = false,
-	allowPvP = true,
-	allowHealthstone = true,
+	allowPvP = false,
+	allowHealthstone = false,
 })
 
 AddProfile({
 	key = "custom",
 	name = "Custom",
 	category = "General",
+	announceMarker = "{square}",
 	description = "Your own rule set. Edit the quality cap and the allowed activities in the Rules & Settings tab.",
 	maxQuality = 2,
 	custom = true,
 	allowProfessions = true,
 	allowFood = true,
 	allowPotions = true,
+	allowFlasks = true,
 	allowGroups = true,
 	allowDungeons = true,
 	allowRaids = true,
@@ -171,9 +272,13 @@ local aliases = {
 	green = "greenman",
 	green_man = "greenman",
 	greenman = "greenman",
+	greenteam = "greenteam",
+	green_team = "greenteam",
 	iron = "ironman",
 	iron_man = "ironman",
 	ironman = "ironman",
+	ironteam = "ironteam",
+	iron_team = "ironteam",
 	pacifist = "pacifist",
 	pac = "pacifist",
 	tin = "tinman",
@@ -184,6 +289,9 @@ local aliases = {
 	workingman = "workingman",
 	blood = "bloodthirsty",
 	bloodthirsty = "bloodthirsty",
+	blood_thirsty = "bloodthirsty",
+	bloodteam = "bloodteam",
+	blood_team = "bloodteam",
 	custom = "custom",
 }
 

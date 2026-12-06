@@ -9,22 +9,46 @@ IW.Changelog = Changelog
 
 Changelog.MAX_SHOWN = 10
 
+-- colorKey maps to Theme palette entries so Changes tab text follows UI theme.
 Changelog.kinds = {
-	new = { label = "NEW", color = "7dffb0" },
-	changed = { label = "CHANGED", color = "8fbf8f" },
-	fix = { label = "FIX", color = "ffd76a" },
-	hotfix = { label = "HOTFIX", color = "ff9a6a" },
+	new = { label = "NEW", colorKey = "gold" },
+	changed = { label = "CHANGED", colorKey = "ok" },
+	fix = { label = "FIX", colorKey = "info" },
+	hotfix = { label = "HOTFIX", colorKey = "yellow" },
 }
 
 -- Expanded-card section order and Whisperwell-style headings.
 Changelog.sections = {
-	{ key = "new", heading = "ADDITIONAL FEATURES", color = "ffd76a" },
-	{ key = "changed", heading = "CHANGES", color = "8fbf8f" },
-	{ key = "fix", heading = "BUG FIXES", color = "6ec8ff" },
-	{ key = "hotfix", heading = "HOTFIXES", color = "ff9a6a" },
+	{ key = "new", heading = "ADDITIONAL FEATURES", colorKey = "gold" },
+	{ key = "changed", heading = "CHANGES", colorKey = "ok" },
+	{ key = "fix", heading = "BUG FIXES", colorKey = "info" },
+	{ key = "hotfix", heading = "HOTFIXES", colorKey = "yellow" },
 }
 
 Changelog.entries = {
+	{
+		version = "1.2.4",
+		date = "2026-12-06",
+		title = "wowchallenges rules and team presets",
+		notes = {
+			{ kind = "new", text = "Iron Team, Green Team, and Blood Team presets (with their own Media\\Logos badges on the hub and challenge picker): party of 2-5 and dungeons allowed; raids, delves, and BGs still blocked. Healthstones allowed while a Warlock is in the party." },
+			{ kind = "new", text = "Blood Team uses white/grey gear only (stricter than solo Bloodthirsty), with the same minimal-quest soft/hard flags after lock." },
+			{ kind = "changed", text = "Built-in presets realigned to wowchallenges.com: Working Man is white/grey with a profession required by 21; Bloodthirsty is solo kill-leveling (no groups/dungeons/professions); Tin Man allows food buffs, healing/mana potions, and healthstones but still bans flasks/elixirs." },
+			{ kind = "changed", text = "War Mode is allowed on every listed challenge. Allow PvP now means battlegrounds and arenas only." },
+			{ kind = "changed", text = "Enchants are banned on the iron-style presets. Shirt and tabard quality is checked (Worgen Hunter/Rogue/Warrior starter shirt excepted)." },
+			{ kind = "changed", text = "Pacifist killing blows escalate yellow then red to match wowchallenges KB thresholds. Bloodthirsty quest turn-ins warn at 5 and 10 after lock." },
+			{ kind = "changed", text = "Flasks/elixirs are gated separately from potions so Tin Man can allow potions without opening flasks." },
+			{ kind = "fix", text = "Challenge picker fills the PortraitFrame badge, offsets the title clear of the metal ring, packs the footer, and is draggable." },
+			{ kind = "fix", text = "Settings checkboxes no longer steal clicks from neighbors: labels size to their text, and Alerts & Prices uses fixed columns." },
+			{ kind = "new", text = "Characters tab Remove button drops a deleted or unused alt from the tracked list. The character you are logged into cannot be removed." },
+			{ kind = "new", text = "Rules & Settings Full reset (two-step confirm) clears tracked characters, earned achievements, and this character's challenge progress. Theme and window layout stay; the challenge picker opens again." },
+			{ kind = "new", text = "Milestone announcements: earning an Ironward achievement can emote (on by default), say, or guild a short line naming the challenge and achievement. Toggle under Rules & Settings → Alerts & Prices." },
+			{ kind = "changed", text = "Announce lines use a raid marker for the active challenge: Green triangle, Iron skull, Working star, Bloodthirsty/Blood cross, Tin moon (Pacifist diamond, Custom square)." },
+			{ kind = "changed", text = "Achievement toast follows the UI theme (Blizzard gets recessed panel chrome). The separate Gold/Emerald popup option is removed." },
+			{ kind = "changed", text = "Rules & Settings rebuilt into Challenge, Alerts, Announce, Display, Appearance, Custom Rules, and Reset. Removed the duplicate Clear log; Full reset sits in its own Reset panel." },
+			{ kind = "changed", text = "Changes tab section colors follow the active UI theme." },
+		},
+	},
 	{
 		version = "1.2.3",
 		date = "2026-12-06",

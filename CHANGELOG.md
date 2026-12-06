@@ -2,6 +2,35 @@
 
 All notable changes to Ironward. The in-game **Changes** tab carries the same release highlights.
 
+## [1.2.4] - 2026-12-06
+
+wowchallenges rules and team presets.
+
+### New
+
+- **Iron Team**, **Green Team**, and **Blood Team** presets (with their own `Media\Logos` badges on the hub and challenge picker): party of 2–5 and dungeons allowed; raids, delves, and BGs still blocked. Healthstones are allowed while a Warlock is in the party.
+- **Blood Team** uses white/grey gear only (stricter than solo Bloodthirsty), with the same minimal-quest soft/hard flags after lock.
+- Characters tab **Remove** button drops a deleted or unused alt from the tracked list. The character you are logged into cannot be removed.
+- Rules & Settings **Full reset** (two-step confirm) clears tracked characters, earned achievements, and this character's challenge progress. Theme and window layout stay; the challenge picker opens again.
+- **Milestone announcements:** earning an Ironward achievement can emote (on by default), say, or guild a short line naming the challenge and achievement. Toggle under Rules & Settings → Announce.
+
+### Changed
+
+- Built-in presets realigned to [wowchallenges.com](https://wowchallenges.com/): **Working Man** is white/grey with a profession required by 21; **Bloodthirsty** is solo kill-leveling (no groups/dungeons/professions); **Tin Man** allows food buffs, healing/mana potions, and healthstones but still bans flasks/elixirs.
+- **War Mode** is allowed on every listed challenge. Allow PvP now means battlegrounds and arenas only.
+- Enchants are banned on the iron-style presets. Shirt and tabard quality is checked (Worgen Hunter/Rogue/Warrior starter shirt excepted).
+- Pacifist killing blows escalate yellow then red to match wowchallenges KB thresholds. Bloodthirsty quest turn-ins warn at 5 and 10 after lock.
+- Flasks/elixirs are gated separately from potions so Tin Man can allow potions without opening flasks.
+- Announce lines use a raid marker for the active challenge: Green triangle, Iron skull, Working star, Bloodthirsty/Blood cross, Tin moon (Pacifist diamond, Custom square).
+- Achievement toast follows the UI theme (Blizzard gets recessed panel chrome). The separate Gold/Emerald popup option is removed.
+- Rules & Settings rebuilt into Challenge, Alerts, Announce, Display, Appearance, Custom Rules, and Reset. Removed the duplicate Clear log; Full reset sits in its own Reset panel.
+- Changes tab section colors follow the active UI theme.
+
+### Fixed
+
+- Challenge picker fills the PortraitFrame badge, offsets the title clear of the metal ring, packs the footer, and is draggable.
+- Settings checkboxes no longer steal clicks from neighbors: labels size to their text, and settings panels use fixed columns.
+
 ## [1.2.3] - 2026-12-06
 
 Challenge lock, vendors, and achievement art.

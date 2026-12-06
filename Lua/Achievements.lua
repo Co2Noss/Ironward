@@ -225,17 +225,20 @@ Def({
 	id = "bloodthirsty_veteran",
 	name = "Bloodthirsty Veteran",
 	category = "General",
-	description = "Score 10 PvP killing blows in Bloodthirsty.",
+	description = "Score 100 killing blows in Bloodthirsty while staying under the soft quest cap.",
 	points = 20,
 	progress = function()
 		local stats = IW.charDB and IW.charDB.stats
-		return math.min(stats and stats.pvpKills or 0, 10), 10
+		return math.min(stats and stats.kills or 0, 100), 100
 	end,
 	eligible = function()
 		return IW:ProfileKey() == "bloodthirsty"
 	end,
 	check = function()
-		return (IW.charDB.stats.pvpKills or 0) >= 10
+		local stats = IW.charDB and IW.charDB.stats
+		local kills = stats and tonumber(stats.kills) or 0
+		local quests = stats and tonumber(stats.questTurnIns) or 0
+		return kills >= 100 and quests < 5
 	end,
 })
 
@@ -321,39 +324,42 @@ local LEVEL_TIERS = {
 }
 
 for _, profile in ipairs(IW.Profiles:All()) do
-	for tierIndex, tier in ipairs(LEVEL_TIERS) do
-		local profileKey = profile.key
-		local profileName = profile.name
-		local level = tier.level
-		local tierPosition = tierIndex
-		Def({
-			id = "ladder_" .. profileKey .. "_" .. level,
-			name = profileName .. ": Level " .. level,
-			category = profile.category,
-			description = "Reach level " .. level .. " on a " .. profileName .. " character.",
-			points = tier.points,
-			progress = function()
-				-- The bar follows the ladder's credited tiers, not raw level, so
-				-- it can never read 90/90 while the tier is unearned.
-				local credit = IW.charDB and IW.charDB.ladderTiers and IW.charDB.ladderTiers[profileKey]
-				local done = 0
-				for index = 1, tierPosition do
-					if credit and credit[LEVEL_TIERS[index].level] then
-						done = done + 1
+	-- Custom has no fixed ladder; solo and team wowchallenges presets do.
+	if not profile.custom then
+		for tierIndex, tier in ipairs(LEVEL_TIERS) do
+			local profileKey = profile.key
+			local profileName = profile.name
+			local level = tier.level
+			local tierPosition = tierIndex
+			Def({
+				id = "ladder_" .. profileKey .. "_" .. level,
+				name = profileName .. ": Level " .. level,
+				category = profile.category,
+				description = "Reach level " .. level .. " on a " .. profileName .. " character.",
+				points = tier.points,
+				progress = function()
+					-- The bar follows the ladder's credited tiers, not raw level, so
+					-- it can never read 90/90 while the tier is unearned.
+					local credit = IW.charDB and IW.charDB.ladderTiers and IW.charDB.ladderTiers[profileKey]
+					local done = 0
+					for index = 1, tierPosition do
+						if credit and credit[LEVEL_TIERS[index].level] then
+							done = done + 1
+						end
 					end
-				end
-				return done, tierPosition
-			end,
-			eligible = function()
-				return IW:ProfileKey() == profileKey
-			end,
-			check = function()
-				local credit = IW.charDB and IW.charDB.ladderTiers and IW.charDB.ladderTiers[profileKey]
-				-- A tier only counts when it was actually crossed while this
-				-- ruleset was active, so switching cannot backfill the ladder.
-				return credit ~= nil and credit[level] == true
-			end,
-		})
+					return done, tierPosition
+				end,
+				eligible = function()
+					return IW:ProfileKey() == profileKey
+				end,
+				check = function()
+					local credit = IW.charDB and IW.charDB.ladderTiers and IW.charDB.ladderTiers[profileKey]
+					-- A tier only counts when it was actually crossed while this
+					-- ruleset was active, so switching cannot backfill the ladder.
+					return credit ~= nil and credit[level] == true
+				end,
+			})
+		end
 	end
 end
 
@@ -574,7 +580,27 @@ function Achievements:Announce(definition)
 	if not definition then
 		return
 	end
-	IW:Announce("Ironward: " .. definition.name .. " achievement earned!")
+	local settings = IW.db and IW.db.settings
+	if not settings then
+		return
+	end
+	local emoteOn = settings.announceEmote ~= false
+	if not (emoteOn or settings.announceChat or settings.announceGuild) then
+		return
+	end
+	local challenge = IW:CurrentProfile()
+	local challengeName = challenge and challenge.name or "challenge"
+	-- Per-challenge raid target icon ({triangle}, {skull}, …); UTF-8 emoji does not render in chat.
+	local marker = (challenge and challenge.announceMarker) or "{skull}"
+	local achievement = tostring(definition.name or "Achievement")
+	local ladderLevel = type(definition.id) == "string" and definition.id:match("^ladder_[%w]+_(%d+)$")
+	local line
+	if ladderLevel then
+		line = string.format("Ironward%s: I hit level %s on a %s character!", marker, ladderLevel, challengeName)
+	else
+		line = string.format("Ironward%s: I earned %s on my %s run!", marker, achievement, challengeName)
+	end
+	IW:Announce(line)
 end
 
 function Achievements:Update()

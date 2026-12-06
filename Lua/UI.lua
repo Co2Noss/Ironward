@@ -30,6 +30,14 @@ local function ThemedTexture(texture, key)
 	return texture
 end
 
+-- Fonts tagged with a palette key restyle on theme swap (MatchThemeColor cannot
+-- rematch hardcoded hex or GameFont template greys).
+local function ThemedFont(font, key)
+	font.iwThemeKey = key
+	font:SetTextColor(T(key))
+	return font
+end
+
 local function Media(file)
 	return IW.media .. file
 end
@@ -189,7 +197,7 @@ local function MakeTabButton(parent, text, width, height, onClick)
 	return button
 end
 
-local function CreateCheck(parent, text, x, y, setter)
+local function CreateCheck(parent, text, x, y, setter, labelWidth)
 	-- Retail uses UICheckButtonTemplate. UICheckBoxTemplate is not a real
 	-- template and throws "Couldn't find inherited node".
 	local check
@@ -221,13 +229,23 @@ local function CreateCheck(parent, text, x, y, setter)
 				self.iwTick:Hide()
 			end
 		end
-		setter(checked)
+		if setter then
+			setter(checked)
+		end
 	end)
-	local labelButton = CreateFrame("Button", nil, parent)
-	labelButton:SetPoint("LEFT", check, "RIGHT", 8, 0)
-	labelButton:SetSize(245, 20)
+	-- Size the clickable label to the text (capped) so dense rows cannot steal
+	-- clicks from the checkbox to their right.
+	local labelButton = CreateFrame("Button", nil, check)
+	labelButton:SetPoint("LEFT", check, "RIGHT", 4, 0)
 	local label = MakeFont(labelButton, "GameFontHighlight", text or "")
 	label:SetPoint("LEFT", 0, 0)
+	label:SetJustifyH("LEFT")
+	local width = tonumber(labelWidth)
+	if not width or width <= 0 then
+		width = math.min(160, math.max(48, (label:GetStringWidth() or 80) + 8))
+	end
+	label:SetWidth(width)
+	labelButton:SetSize(width, 20)
 	labelButton:SetScript("OnClick", function()
 		check:Click()
 	end)
@@ -570,7 +588,7 @@ function UI:BuildOverview()
 		IW:CopyWowChallengesLink()
 	end)
 	challenges:SetPoint("TOPLEFT", 14, -106)
-	local hint = MakeFont(actionPanel, "GameFontDisableSmall", "From level 10, register on wowchallenges.com for the community leaderboard. Not a sponsor — that site is why Ironward exists. Alert tests and themes are under Rules & Settings.")
+	local hint = MakeFont(actionPanel, "GameFontDisableSmall", "From level 10, register on wowchallenges.com for the community leaderboard. Not a sponsor — that site is why Ironward exists. Alerts, announce, theme, and custom rules are under Rules & Settings.")
 	hint:SetPoint("TOPLEFT", 14, -148)
 	hint:SetWidth(250)
 	hint:SetWordWrap(true)
@@ -1431,7 +1449,7 @@ function UI:BuildCharacters()
 	MakePanelTitle(panel, "IRONWARD CHARACTERS")
 	self.charactersSummary = MakeFont(panel, "GameFontHighlightSmall", "")
 	self.charactersSummary:SetPoint("TOPLEFT", 14, -34)
-	self.charactersNote = MakeFont(panel, "GameFontDisableSmall", "Characters appear after logging in. Level and rested XP are from each character's last session.")
+	self.charactersNote = MakeFont(panel, "GameFontDisableSmall", "Characters appear after logging in. Remove deleted toons with the row button. Level and rested XP are from each character's last session.")
 	self.charactersNote:SetPoint("TOPRIGHT", -14, -34)
 	self.charactersNote:SetWidth(620)
 	self.charactersNote:SetJustifyH("RIGHT")
@@ -1440,7 +1458,7 @@ function UI:BuildCharacters()
 		{ "LEVEL", 280 },
 		{ "RESTED", 366 },
 		{ "RULESET", 476 },
-		{ "LAST SEEN", 696 },
+		{ "LAST SEEN", 636 },
 	}
 	for _, column in ipairs(columns) do
 		local label = MakeFont(panel, "GameFontDisableSmall", column[1])
@@ -1469,10 +1487,36 @@ function UI:CreateCharacterRow()
 	row.rested:SetWidth(100)
 	row.ruleset = MakeFont(row, "GameFontDisableSmall", "")
 	row.ruleset:SetPoint("LEFT", 478, 0)
-	row.ruleset:SetWidth(200)
+	row.ruleset:SetWidth(150)
 	row.seen = MakeFont(row, "GameFontDisableSmall", "")
-	row.seen:SetPoint("LEFT", 700, 0)
-	row.seen:SetWidth(180)
+	row.seen:SetPoint("LEFT", 640, 0)
+	row.seen:SetWidth(140)
+	row.remove = MakeButton(row, "Remove", 72, 22, function(button)
+		local record = row.record
+		if not record then
+			return
+		end
+		if button.armed then
+			button.armed = nil
+			button:SetText("Remove")
+			local key = record.key or ((record.realm or "") .. "-" .. (record.name or ""))
+			if IW:RemoveCharacter(key) then
+				UI:RefreshCharacters()
+			end
+			return
+		end
+		button.armed = true
+		button:SetText("Sure?")
+		local token = (button.armToken or 0) + 1
+		button.armToken = token
+		IW:After(4, function()
+			if button.armToken == token and button.armed then
+				button.armed = nil
+				button:SetText("Remove")
+			end
+		end)
+	end)
+	row.remove:SetPoint("RIGHT", -6, 0)
 	row:EnableMouse(true)
 	row:SetScript("OnEnter", function(frame)
 		if not GameTooltip or not frame.record then
@@ -1565,6 +1609,17 @@ function UI:RefreshCharacters()
 		end
 		row.ruleset:SetText(IW.Profiles and IW.Profiles:Get(record.profile).name or tostring(record.profile or "?"))
 		row.seen:SetText(IW:FormatAgo(record.lastSeen))
+		if row.remove then
+			-- Current character keeps refreshing its snapshot, so hide Remove.
+			row.remove.armed = nil
+			row.remove:SetText("Remove")
+			row.remove:SetShown(not current)
+			if current then
+				row.remove:Disable()
+			else
+				row.remove:Enable()
+			end
+		end
 		if current then
 			row:SetBackdropBorderColor(T("rowSelectedBorder"))
 			row:SetBackdropColor(T("rowSelectedBg"))
@@ -1592,14 +1647,6 @@ end
 local CHANGE_CARD_GAP = 8
 local CHANGE_CARD_HEADER = 54
 local CHANGE_CARD_PAD = 14
-
-local function HexToRGB(hex)
-	hex = tostring(hex or "ffffff")
-	local r = tonumber(hex:sub(1, 2), 16) or 255
-	local g = tonumber(hex:sub(3, 4), 16) or 255
-	local b = tonumber(hex:sub(5, 6), 16) or 255
-	return r / 255, g / 255, b / 255
-end
 
 function UI:LayoutChangeCards()
 	if not self.changeCards or not self.changesContent then
@@ -1646,32 +1693,30 @@ function UI:CreateChangeCard(parent, entry, isLatest)
 	header:EnableMouse(true)
 	card.header = header
 
-	local title = MakeFont(header, "GameFontNormal", "Ironward " .. tostring(entry.version or "?"))
+	local title = ThemedFont(MakeFont(header, "GameFontNormal", "Ironward " .. tostring(entry.version or "?")), "title")
 	title:SetPoint("TOPLEFT", CHANGE_CARD_PAD, -10)
-	title:SetTextColor(T("title"))
 	card.title = title
 
 	if isLatest then
-		local badge = MakeFont(header, "GameFontHighlightSmall", "Latest")
+		local badge = ThemedFont(MakeFont(header, "GameFontHighlightSmall", "Latest"), "ok")
 		badge:SetPoint("LEFT", title, "RIGHT", 10, 0)
-		badge:SetTextColor(T("ok"))
 		card.badge = badge
 	end
 
-	local date = MakeFont(header, "GameFontDisableSmall", tostring(entry.date or ""))
+	local date = ThemedFont(MakeFont(header, "GameFontDisableSmall", tostring(entry.date or "")), "muted")
 	date:SetPoint("TOPRIGHT", -28, -10)
 	date:SetJustifyH("RIGHT")
+	card.date = date
 
-	local summary = MakeFont(header, "GameFontDisableSmall", IW.Changelog:Summary(entry))
+	local summary = ThemedFont(MakeFont(header, "GameFontDisableSmall", IW.Changelog:Summary(entry)), "textSoft")
 	summary:SetPoint("TOPLEFT", CHANGE_CARD_PAD, -30)
 	summary:SetPoint("RIGHT", header, "RIGHT", -28, 0)
 	summary:SetWordWrap(false)
 	card.summary = summary
 
-	local chevron = MakeFont(header, "GameFontNormal", "v")
+	local chevron = ThemedFont(MakeFont(header, "GameFontNormal", "v"), "textSoft")
 	chevron:SetPoint("RIGHT", -12, 0)
 	chevron:SetJustifyH("RIGHT")
-	chevron:SetTextColor(T("textSoft"))
 	card.chevron = chevron
 
 	local body = CreateFrame("Frame", nil, card)
@@ -1685,17 +1730,15 @@ function UI:CreateChangeCard(parent, entry, isLatest)
 	for _, section in ipairs(IW.Changelog.sections) do
 		local notes = IW.Changelog:NotesForKind(entry, section.key)
 		if #notes > 0 then
-			local heading = MakeFont(body, "GameFontNormal", section.heading)
+			local heading = ThemedFont(MakeFont(body, "GameFontNormal", section.heading), section.colorKey or "gold")
 			heading:SetPoint("TOPLEFT", CHANGE_CARD_PAD, -bodyY)
-			heading:SetTextColor(HexToRGB(section.color))
 			bodyY = bodyY + 18
 			for _, note in ipairs(notes) do
-				local line = MakeFont(body, "GameFontHighlightSmall", "- " .. tostring(note.text or ""))
+				local line = ThemedFont(MakeFont(body, "GameFontHighlightSmall", "- " .. tostring(note.text or "")), "textSoft")
 				line:SetPoint("TOPLEFT", CHANGE_CARD_PAD, -bodyY)
 				line:SetWidth(textWidth)
 				line:SetWordWrap(true)
 				line:SetSpacing(2)
-				line:SetTextColor(T("textSoft"))
 				bodyY = bodyY + TextHeight(line, 14) + 5
 			end
 			bodyY = bodyY + 8
@@ -1729,12 +1772,12 @@ end
 
 function UI:BuildChanges()
 	local tab = self.tabs.changes
-	local installed = MakeFont(tab, "GameFontHighlightSmall",
-		("Installed: Ironward %s. Newest release first — click any card to expand or collapse."):format(tostring(IW.version or "?")))
+	local installed = ThemedFont(MakeFont(tab, "GameFontHighlightSmall",
+		("Installed: Ironward %s. Newest release first — click any card to expand or collapse."):format(tostring(IW.version or "?"))), "textSoft")
 	installed:SetPoint("TOPLEFT", 0, -2)
 	installed:SetWidth(920)
 	installed:SetWordWrap(true)
-	installed:SetTextColor(T("textSoft"))
+	self.changesInstalled = installed
 
 	self.changesScroll, self.changesContent = CreateScroll(tab, 0, -36, 940, 520)
 	self.changeCards = {}
@@ -1745,24 +1788,34 @@ function UI:BuildChanges()
 	self:LayoutChangeCards()
 end
 
+function UI:RefreshChanges()
+	if not self.changeCards then
+		return
+	end
+	self:LayoutChangeCards()
+end
+
 function UI:BuildSettings()
+	-- Rules & Settings: one job per panel, no duplicated Overview actions.
+	-- Tab body is ~940×570; keep everything inside that.
 	local tab = self.tabs.settings
-	local profilePanel = MakePanel(tab, 0, 0, 300, 238)
-	MakePanelTitle(profilePanel, "CHALLENGE PROFILE")
-	self.settingsProfileDescription = MakeFont(profilePanel, "GameFontHighlightSmall", "")
-	self.settingsProfileDescription:SetPoint("TOPLEFT", 14, -120)
-	self.settingsProfileDescription:SetWidth(272)
-	self.settingsProfileDescription:SetWordWrap(true)
+	local COL = { 14, 150 }
+	local CHECK_W = 120
+
+	-- Challenge: locked ruleset (or picker before lock) + short description.
+	local challenge = MakePanel(tab, 0, 0, 300, 188)
+	MakePanelTitle(challenge, "CHALLENGE")
 	self.profileDropdown = nil
 	self.profileButton = nil
-	self.profileLockedLabel = MakeFont(profilePanel, "GameFontHighlight", "Iron Man")
+	self.profileLockedLabel = MakeFont(challenge, "GameFontNormal", "Iron Man")
 	self.profileLockedLabel:SetPoint("TOPLEFT", 14, -38)
 	self.profileLockedLabel:SetWidth(272)
+	self.profileLockedLabel:SetTextColor(T("title"))
 	self.profileLockedLabel:Hide()
 	if UIDropDownMenu_Initialize and UIDropDownMenu_CreateInfo and UIDropDownMenu_AddButton then
-		local drop = CreateFrame("Frame", "IronwardProfileDropdown", profilePanel, "UIDropDownMenuTemplate")
-		drop:SetPoint("TOPLEFT", 8, -34)
-		UIDropDownMenu_SetWidth(drop, 242)
+		local drop = CreateFrame("Frame", "IronwardProfileDropdown", challenge, "UIDropDownMenuTemplate")
+		drop:SetPoint("TOPLEFT", 0, -32)
+		UIDropDownMenu_SetWidth(drop, 250)
 		UIDropDownMenu_Initialize(drop, function(_, level)
 			if IW:IsProfileLocked() then
 				return
@@ -1783,7 +1836,7 @@ function UI:BuildSettings()
 		end)
 		self.profileDropdown = drop
 	else
-		local button = MakeButton(profilePanel, "Profile: Iron Man", 250, 24, function()
+		local button = MakeButton(challenge, "Profile: Iron Man", 250, 24, function()
 			if IW:IsProfileLocked() then
 				return
 			end
@@ -1791,8 +1844,7 @@ function UI:BuildSettings()
 			local list = IW.Profiles:All()
 			for index, profile in ipairs(list) do
 				if profile.key == current.key then
-					local nextProfile = list[index % #list + 1]
-					IW:SetProfile(nextProfile.key)
+					IW:SetProfile(list[index % #list + 1].key)
 					UI:RefreshSettings()
 					return
 				end
@@ -1800,35 +1852,130 @@ function UI:BuildSettings()
 			IW:SetProfile("ironman")
 			UI:RefreshSettings()
 		end)
-		button:SetPoint("TOPLEFT", 14, -38)
+		button:SetPoint("TOPLEFT", 14, -36)
 		self.profileButton = button
 	end
-	self.qualityButton = MakeButton(profilePanel, "Quality cap: Uncommon", 250, 24, function()
-		local value = (tonumber(IW.charDB.customRules.maxQuality) or 2) + 1
-		if value > 4 then
-			value = 1
-		end
-		IW.Profiles:SetCustomRule("maxQuality", value)
-		UI:RefreshSettings()
-	end)
-	self.qualityButton:SetPoint("TOPLEFT", 14, -72)
-	self.customNote = MakeFont(profilePanel, "GameFontDisableSmall", "Custom rules are used only by the Custom profile.")
-	self.customNote:SetPoint("TOPLEFT", 14, -102)
-	self.customNote:SetWidth(272)
-	self.customNote:SetWordWrap(true)
-	self.profileLockNote = MakeFont(profilePanel, "GameFontDisableSmall", "")
-	self.profileLockNote:SetPoint("TOPLEFT", 14, -210)
+	self.profileLockNote = MakeFont(challenge, "GameFontDisableSmall", "")
+	self.profileLockNote:SetPoint("TOPLEFT", 14, -68)
 	self.profileLockNote:SetWidth(272)
 	self.profileLockNote:SetWordWrap(true)
+	self.settingsProfileDescription = MakeFont(challenge, "GameFontHighlightSmall", "")
+	self.settingsProfileDescription:SetPoint("TOPLEFT", 14, -98)
+	self.settingsProfileDescription:SetWidth(272)
+	self.settingsProfileDescription:SetWordWrap(true)
 
-	local themePanel = MakePanel(tab, 0, -250, 300, 72)
-	MakePanelTitle(themePanel, "UI THEME")
+	-- Breach feedback: private to you (sound / banner / chat print).
+	local alerts = MakePanel(tab, 312, 0, 308, 188)
+	MakePanelTitle(alerts, "ALERTS")
+	self.alertSoundCheck = CreateCheck(alerts, "Alert sound", COL[1], -36, function(value)
+		IW.db.settings.alertSound = value
+	end, CHECK_W)
+	self.bannerCheck = CreateCheck(alerts, "Screen banner", COL[2], -36, function(value)
+		IW.db.settings.banner = value
+	end, CHECK_W)
+	self.chatAlertsCheck = CreateCheck(alerts, "Chat warnings", COL[1], -62, function(value)
+		IW.db.settings.chatAlerts = value
+	end, CHECK_W)
+	self.auctionatorCheck = CreateCheck(alerts, "Auctionator prices", COL[2], -62, function(value)
+		IW.db.settings.auctionator = value
+		IW.upgrades = IW.Upgrades
+		if IW.Upgrades then
+			IW.Upgrades:Refresh()
+		end
+	end, 140)
+	local testAlert = MakeButton(alerts, "Test alert", 100, 22, function()
+		UI:TestAlert()
+	end)
+	testAlert:SetPoint("TOPLEFT", 14, -100)
+	local testToast = MakeButton(alerts, "Test toast", 100, 22, function()
+		UI:TestToast()
+	end)
+	testToast:SetPoint("LEFT", testAlert, "RIGHT", 8, 0)
+	local alertHint = MakeFont(alerts, "GameFontDisableSmall", "Banner and sound fire on rule breaches. Chat warnings also print achievements.")
+	alertHint:SetPoint("TOPLEFT", 14, -136)
+	alertHint:SetWidth(280)
+	alertHint:SetWordWrap(true)
+
+	-- Public milestone lines (separate from private chat warnings).
+	local announce = MakePanel(tab, 632, 0, 308, 188)
+	MakePanelTitle(announce, "ANNOUNCE")
+	self.emoteCheck = CreateCheck(announce, "Emote", COL[1], -36, function(value)
+		IW.db.settings.announceEmote = value
+	end, CHECK_W)
+	self.chatCheck = CreateCheck(announce, "Say", COL[2], -36, function(value)
+		IW.db.settings.announceChat = value
+	end, CHECK_W)
+	self.guildCheck = CreateCheck(announce, "Guild", COL[1], -62, function(value)
+		IW.db.settings.announceGuild = value
+	end, CHECK_W)
+	local testAnnounce = MakeButton(announce, "Test announce", 120, 22, function()
+		IW.Achievements:Announce({
+			id = "ladder_greenman_20",
+			name = "Green Man: Level 20",
+			description = "Settings test for public milestone lines.",
+		})
+	end)
+	testAnnounce:SetPoint("TOPLEFT", 14, -100)
+	local announceHint = MakeFont(announce, "GameFontDisableSmall", "Posts when you earn an Ironward milestone. Marker follows the challenge (triangle, skull, star, cross, moon). Emote on by default.")
+	announceHint:SetPoint("TOPLEFT", 14, -136)
+	announceHint:SetWidth(280)
+	announceHint:SetWordWrap(true)
+
+	-- Floating HUD + minimap; layout reset only (not account wipe).
+	local display = MakePanel(tab, 0, -200, 628, 100)
+	MakePanelTitle(display, "DISPLAY")
+	self.hudShowCheck = CreateCheck(display, "Show dashboard", 14, -36, function(value)
+		IW.db.settings.showHud = value
+		UI:ShowHUD(value)
+	end, 130)
+	self.hudLockCheck = CreateCheck(display, "Lock dashboard", 170, -36, function(value)
+		IW.db.settings.hudLocked = value
+		UI:RefreshHUD()
+	end, 130)
+	self.minimapCheck = CreateCheck(display, "Minimap button", 330, -36, function(value)
+		IW.db.settings.showMinimap = value
+		UI:RefreshMinimap()
+	end, 130)
+	local scaleLabel = MakeFont(display, "GameFontDisableSmall", "Scale")
+	scaleLabel:SetPoint("TOPLEFT", 14, -68)
+	self.hudScale = CreateFrame("Slider", nil, display, "OptionsSliderTemplate")
+	self.hudScale:SetPoint("LEFT", scaleLabel, "RIGHT", 8, 0)
+	self.hudScale:SetSize(180, 16)
+	self.hudScale:SetMinMaxValues(0.70, 1.40)
+	self.hudScale:SetValueStep(0.05)
+	self.hudScale:SetObeyStepOnDrag(true)
+	if self.hudScale.Text then
+		self.hudScale.Text:SetText("")
+	end
+	if self.hudScale.Low then
+		self.hudScale.Low:SetText("")
+	end
+	if self.hudScale.High then
+		self.hudScale.High:SetText("")
+	end
+	self.hudScale:SetScript("OnValueChanged", function(_, value)
+		IW.db.settings.hudScale = math.max(0.70, math.min(1.40, tonumber(value) or 1))
+		UI:RefreshHUD()
+		if UI.hudScaleText then
+			UI.hudScaleText:SetText(tostring(math.floor((IW.db.settings.hudScale or 1) * 100 + 0.5)) .. "%")
+		end
+	end)
+	self.hudScaleText = MakeFont(display, "GameFontDisableSmall", "100%")
+	self.hudScaleText:SetPoint("LEFT", self.hudScale, "RIGHT", 8, 0)
+	local resetPositions = MakeButton(display, "Reset positions", 120, 22, function()
+		IW:ResetUI()
+	end)
+	resetPositions:SetPoint("TOPRIGHT", -14, -36)
+
+	-- Theme lives next to display; toast chrome follows this choice.
+	local appearance = MakePanel(tab, 640, -200, 300, 100)
+	MakePanelTitle(appearance, "APPEARANCE")
 	self.themeDropdown = nil
 	self.themeButton = nil
 	if UIDropDownMenu_Initialize and UIDropDownMenu_CreateInfo and UIDropDownMenu_AddButton then
-		local drop = CreateFrame("Frame", "IronwardThemeDropdown", themePanel, "UIDropDownMenuTemplate")
-		drop:SetPoint("TOPLEFT", 8, -28)
-		UIDropDownMenu_SetWidth(drop, 242)
+		local drop = CreateFrame("Frame", "IronwardThemeDropdown", appearance, "UIDropDownMenuTemplate")
+		drop:SetPoint("TOPLEFT", 0, -36)
+		UIDropDownMenu_SetWidth(drop, 250)
 		UIDropDownMenu_Initialize(drop, function(_, level)
 			for _, option in ipairs(IW.Theme:Options()) do
 				local info = UIDropDownMenu_CreateInfo()
@@ -1843,7 +1990,7 @@ function UI:BuildSettings()
 		end)
 		self.themeDropdown = drop
 	else
-		self.themeButton = MakeButton(themePanel, "Theme: Blizzard (Dragonflight)", 250, 24, function()
+		self.themeButton = MakeButton(appearance, "Theme: Blizzard (Dragonflight)", 260, 24, function()
 			local options = IW.Theme:Options()
 			local current = IW.Theme:Selected()
 			for index, option in ipairs(options) do
@@ -1854,120 +2001,85 @@ function UI:BuildSettings()
 				end
 			end
 		end)
-		self.themeButton:SetPoint("TOPLEFT", 14, -34)
+		self.themeButton:SetPoint("TOPLEFT", 14, -40)
 	end
+	local themeHint = MakeFont(appearance, "GameFontDisableSmall", "Hub, toast, and panels follow this theme.")
+	themeHint:SetPoint("TOPLEFT", 14, -72)
+	themeHint:SetWidth(272)
 
-	-- Tab content is ~570px tall (frame 720 minus header/tabs/footer). Keep the
-	-- stacked panels inside that so Custom Rules cannot spill out of the hub.
-	local alertPanel = MakePanel(tab, 312, 0, 628, 168)
-	MakePanelTitle(alertPanel, "ALERTS & PRICES")
-	self.alertSoundCheck = CreateCheck(alertPanel, "Alert sound", 16, -36, function(value)
-		IW.db.settings.alertSound = value
-	end)
-	self.bannerCheck = CreateCheck(alertPanel, "Screen banner", 180, -36, function(value)
-		IW.db.settings.banner = value
-	end)
-	self.chatAlertsCheck = CreateCheck(alertPanel, "Chat alerts", 360, -36, function(value)
-		IW.db.settings.chatAlerts = value
-	end)
-	self.guildCheck = CreateCheck(alertPanel, "Guild announcement", 16, -64, function(value)
-		IW.db.settings.announceGuild = value
-	end)
-	self.chatCheck = CreateCheck(alertPanel, "Say announcement", 180, -64, function(value)
-		IW.db.settings.announceChat = value
-	end)
-	self.auctionatorCheck = CreateCheck(alertPanel, "Auctionator prices", 16, -92, function(value)
-		IW.db.settings.auctionator = value
-		IW.upgrades = IW.Upgrades
-		if IW.Upgrades then
-			IW.Upgrades:Refresh()
+	-- Custom profile only. Presets ignore these switches.
+	local custom = MakePanel(tab, 0, -312, 728, 258)
+	MakePanelTitle(custom, "CUSTOM RULES")
+	self.customNote = MakeFont(custom, "GameFontDisableSmall", "")
+	self.customNote:SetPoint("TOPLEFT", 14, -30)
+	self.customNote:SetWidth(500)
+	self.customNote:SetWordWrap(true)
+	self.qualityButton = MakeButton(custom, "Quality cap: Uncommon", 200, 22, function()
+		local value = (tonumber(IW.charDB.customRules.maxQuality) or 2) + 1
+		if value > 4 then
+			value = 1
 		end
-	end)
-	self.toastStyleButton = MakeButton(alertPanel, "Toast: gold", 130, 24, function()
-		IW.db.settings.toastStyle = (IW.db.settings.toastStyle == "gold") and "emerald" or "gold"
+		IW.Profiles:SetCustomRule("maxQuality", value)
 		UI:RefreshSettings()
 	end)
-	self.toastStyleButton:SetPoint("TOPLEFT", 330, -92)
-	local testAlert = MakeButton(alertPanel, "Test alert", 100, 24, function()
-		UI:TestAlert()
-	end)
-	testAlert:SetPoint("TOPRIGHT", -14, -36)
-	local testToast = MakeButton(alertPanel, "Test toast", 100, 24, function()
-		UI:TestToast()
-	end)
-	testToast:SetPoint("TOPRIGHT", -14, -68)
-
-	local hudPanel = MakePanel(tab, 312, -178, 628, 140)
-	MakePanelTitle(hudPanel, "STATUS DASHBOARD")
-	self.hudShowCheck = CreateCheck(hudPanel, "Show dashboard", 16, -34, function(value)
-		IW.db.settings.showHud = value
-		UI:ShowHUD(value)
-	end)
-	self.hudLockCheck = CreateCheck(hudPanel, "Lock dashboard", 180, -34, function(value)
-		IW.db.settings.hudLocked = value
-		UI:RefreshHUD()
-	end)
-	self.minimapCheck = CreateCheck(hudPanel, "Minimap button", 16, -62, function(value)
-		IW.db.settings.showMinimap = value
-		UI:RefreshMinimap()
-	end)
-	local scaleLabel = MakeFont(hudPanel, "GameFontDisableSmall", "Dashboard scale")
-	scaleLabel:SetPoint("TOPLEFT", 16, -92)
-	self.hudScale = CreateFrame("Slider", nil, hudPanel, "OptionsSliderTemplate")
-	self.hudScale:SetPoint("TOPLEFT", 16, -108)
-	self.hudScale:SetSize(250, 18)
-	self.hudScale:SetMinMaxValues(0.70, 1.40)
-	self.hudScale:SetValueStep(0.05)
-	self.hudScale:SetObeyStepOnDrag(true)
-	self.hudScale:SetScript("OnValueChanged", function(_, value)
-		IW.db.settings.hudScale = math.max(0.70, math.min(1.40, tonumber(value) or 1))
-		UI:RefreshHUD()
-	end)
-	self.hudScaleText = MakeFont(hudPanel, "GameFontDisableSmall", "100%")
-	self.hudScaleText:SetPoint("LEFT", self.hudScale, "RIGHT", 10, 0)
-	local reset = MakeButton(hudPanel, "Reset positions", 130, 24, function()
-		IW:ResetUI()
-	end)
-	reset:SetPoint("TOPRIGHT", -14, -92)
-
-	-- Ends at 334+220 = 554 inside the ~570px tab content.
-	local custom = MakePanel(tab, 0, -334, 940, 220)
-	MakePanelTitle(custom, "CUSTOM RULES")
-	local customHint = MakeFont(custom, "GameFontDisableSmall", "These switches are saved per character and used when the Custom profile is active.")
-	customHint:SetPoint("TOPLEFT", 14, -30)
+	self.qualityButton:SetPoint("TOPRIGHT", -14, -28)
 	self.customChecks = {}
 	local customDefs = {
-		{ "banGems", "Ban sockets/gems", 16, -50 },
-		{ "banEnchants", "Ban enchants", 16, -72 },
-		{ "requireGreenBy20", "Green required by 20", 16, -94 },
-		{ "allowProfessions", "Allow professions", 16, -116 },
-		{ "allowFood", "Allow food buffs", 16, -138 },
-		{ "allowPotions", "Allow potions/flasks", 16, -160 },
-		{ "allowHealthstone", "Allow Healthstones", 16, -182 },
-		{ "allowGroups", "Allow groups", 300, -50 },
-		{ "allowDungeons", "Allow dungeons", 300, -72 },
-		{ "allowRaids", "Allow raids", 300, -94 },
-		{ "allowScenarios", "Allow scenarios/delves", 300, -116 },
-		{ "allowPvP", "Allow PvP", 300, -138 },
-		{ "noKills", "Pacifist: no kills", 300, -160 },
+		{ "banGems", "Ban sockets/gems", 14, -58 },
+		{ "banEnchants", "Ban enchants", 14, -80 },
+		{ "requireGreenBy20", "Green required by 20", 14, -102 },
+		{ "allowProfessions", "Allow professions", 14, -124 },
+		{ "allowFood", "Allow food buffs", 14, -146 },
+		{ "allowPotions", "Allow potions", 14, -168 },
+		{ "allowFlasks", "Allow flasks/elixirs", 14, -190 },
+		{ "allowHealthstone", "Allow Healthstones", 14, -212 },
+		{ "allowGroups", "Allow groups", 250, -58 },
+		{ "allowDungeons", "Allow dungeons", 250, -80 },
+		{ "allowRaids", "Allow raids", 250, -102 },
+		{ "allowScenarios", "Allow scenarios/delves", 250, -124 },
+		{ "allowPvP", "Allow BGs/arenas", 250, -146 },
+		{ "limitQuests", "Limit quest turn-ins", 250, -168 },
+		{ "noKills", "Pacifist: no kills", 250, -190 },
 	}
 	for _, definition in ipairs(customDefs) do
 		local field, label, x, y = definition[1], definition[2], definition[3], definition[4]
 		self.customChecks[field] = CreateCheck(custom, label, x, y, function(value)
 			IW.Profiles:SetCustomRule(field, value)
-		end)
+		end, 200)
 	end
-	local note = MakeFont(custom, "GameFontDisableSmall", "Quality cap is set in the profile panel. Changes rescan gear and activities immediately.")
-	note:SetPoint("TOPLEFT", 580, -50)
-	note:SetWidth(340)
-	note:SetWordWrap(true)
-	-- Keep Clear log in the right column under the note. Test alert lives in
-	-- Alerts & Prices only — do not duplicate it here.
-	local clear = MakeButton(custom, "Clear log", 110, 24, function()
-		IW.charDB.log = {}
-		UI:RefreshOverview()
+	local customSide = MakeFont(custom, "GameFontDisableSmall", "Presets follow wowchallenges.com. Edits rescan gear and activities immediately.")
+	customSide:SetPoint("TOPLEFT", 490, -58)
+	customSide:SetWidth(220)
+	customSide:SetWordWrap(true)
+
+	-- Account wipe stays isolated from layout reset.
+	local danger = MakePanel(tab, 740, -312, 200, 258)
+	MakePanelTitle(danger, "RESET")
+	local dangerHint = MakeFont(danger, "GameFontDisableSmall", "Wipes tracked characters, earned achievements, and this character's challenge progress. Theme and window layout stay.")
+	dangerHint:SetPoint("TOPLEFT", 14, -36)
+	dangerHint:SetWidth(172)
+	dangerHint:SetWordWrap(true)
+	local fullReset = MakeButton(danger, "Full reset", 160, 24, function(button)
+		if button.armed then
+			button.armed = nil
+			button:SetText("Full reset")
+			IW:FactoryReset()
+		else
+			button.armed = true
+			button:SetText("Sure? Wipe all")
+			IW:After(5, function()
+				if button.armed then
+					button.armed = nil
+					button:SetText("Full reset")
+				end
+			end)
+		end
 	end)
-	clear:SetPoint("TOPLEFT", 580, -110)
+	fullReset:SetPoint("TOPLEFT", 14, -130)
+	local dangerNote = MakeFont(danger, "GameFontDisableSmall", "Two-step confirm. Click again within 5 seconds.")
+	dangerNote:SetPoint("TOPLEFT", 14, -168)
+	dangerNote:SetWidth(172)
+	dangerNote:SetWordWrap(true)
 end
 
 function UI:RefreshSettings()
@@ -2000,9 +2112,9 @@ function UI:RefreshSettings()
 	end
 	if self.profileLockNote then
 		if locked then
-			self.profileLockNote:SetText("Challenge locked for this character. Custom rules below still apply if Custom is active.")
+			self.profileLockNote:SetText("Locked for this character.")
 		else
-			self.profileLockNote:SetText("Confirm a challenge on login to lock it. Switching is disabled after lock.")
+			self.profileLockNote:SetText("Confirm on login to lock. Switching is blocked after lock.")
 		end
 	end
 	if self.themeDropdown and UIDropDownMenu_SetText then
@@ -2013,26 +2125,33 @@ function UI:RefreshSettings()
 	end
 	self.settingsProfileDescription:SetText(profile.description or "")
 	local quality = profile.custom and (tonumber(IW.charDB.customRules.maxQuality) or 2) or IW:MaxQuality()
-	self.qualityButton:SetText("Quality cap: " .. IW:QualityName(quality) .. " (" .. tostring(quality) .. ")")
+	self.qualityButton:SetText("Quality: " .. IW:QualityName(quality))
 	if profile.custom then
 		self.qualityButton:Enable()
 	else
 		self.qualityButton:Disable()
 	end
-	self.customNote:SetText(profile.custom and "Custom rules are active for this profile." or "Custom rules are saved here and used only by the Custom profile.")
+	if self.customNote then
+		self.customNote:SetText(profile.custom
+			and "Custom is active — these switches apply now."
+			or "Saved per character. Only used when the Custom challenge is active.")
+	end
 	if self.alertSoundCheck then
 		self.alertSoundCheck:SetChecked(IW.db.settings.alertSound ~= false)
 		self.bannerCheck:SetChecked(IW.db.settings.banner ~= false)
 		if self.chatAlertsCheck then
 			self.chatAlertsCheck:SetChecked(IW.db.settings.chatAlerts == true)
 		end
-		self.guildCheck:SetChecked(IW.db.settings.announceGuild == true)
+		if self.emoteCheck then
+			-- Default on: nil (pre-1.2.4) and true both count as enabled.
+			self.emoteCheck:SetChecked(IW.db.settings.announceEmote ~= false)
+		end
 		self.chatCheck:SetChecked(IW.db.settings.announceChat == true)
+		self.guildCheck:SetChecked(IW.db.settings.announceGuild == true)
 		self.auctionatorCheck:SetChecked(IW.db.settings.auctionator ~= false)
 		self.hudShowCheck:SetChecked(IW.db.settings.showHud ~= false)
 		self.hudLockCheck:SetChecked(IW.db.settings.hudLocked == true)
 		self.minimapCheck:SetChecked(IW.db.settings.showMinimap ~= false)
-		self.toastStyleButton:SetText("Toast: " .. tostring(IW.db.settings.toastStyle or "gold"))
 	end
 	if self.hudScale then
 		self.hudScale:SetValue(IW.db.settings.hudScale or 1)
@@ -2195,6 +2314,63 @@ function UI:ShowHUD(show)
 	end
 end
 
+local function PickerLogoPath(key)
+	local profile = key and IW.Profiles:Get(key) or IW:CurrentProfile()
+	if profile and profile.logo then
+		return IW.media .. "Logos\\" .. profile.logo
+	end
+	return IW.media .. "IronwardLogo.tga"
+end
+
+function UI:RestyleProfilePicker()
+	local picker = self.profilePicker
+	if not picker then
+		return
+	end
+	local art = IW.Theme:UsesArt()
+	-- Match the hub: PortraitFrameTemplate's metal ring needs a badge in the
+	-- hole and a title that clears the 62px portrait + 21px title bar.
+	local titleX, titleY, hintX, hintY = 70, -4, 71, -26
+	local listY, closeX, closeY = -78, 1, 0
+	local contentWidth = 516
+	if not art then
+		titleX, titleY, hintX, hintY = 82, -18, 84, -44
+		listY, closeX, closeY = -90, -4, -4
+	end
+	if picker.logo then
+		picker.logo:ClearAllPoints()
+		if art then
+			picker.logo:SetSize(60, 60)
+			picker.logo:SetPoint("TOPLEFT", -5, 7)
+		else
+			picker.logo:SetSize(48, 48)
+			picker.logo:SetPoint("TOPLEFT", 20, -13)
+		end
+	end
+	if picker.title then
+		picker.title:ClearAllPoints()
+		picker.title:SetPoint("TOPLEFT", titleX, titleY)
+	end
+	if picker.hint then
+		picker.hint:ClearAllPoints()
+		picker.hint:SetPoint("TOPLEFT", hintX, hintY)
+		picker.hint:SetWidth(contentWidth - (hintX - 22))
+	end
+	if picker.close then
+		picker.close:ClearAllPoints()
+		picker.close:SetPoint("TOPRIGHT", closeX, closeY)
+	end
+	if picker.list then
+		picker.list:ClearAllPoints()
+		picker.list:SetPoint("TOPLEFT", 18, listY)
+	end
+	if picker.description and picker.list then
+		picker.description:ClearAllPoints()
+		picker.description:SetPoint("TOPLEFT", picker.list, "BOTTOMLEFT", 4, -12)
+		picker.description:SetWidth(contentWidth)
+	end
+end
+
 function UI:SelectProfilePicker(key)
 	local picker = self.profilePicker
 	if not picker then
@@ -2207,6 +2383,9 @@ function UI:SelectProfilePicker(key)
 	end
 	if picker.description then
 		picker.description:SetText(profile and (profile.description or "") or "")
+	end
+	if picker.logo then
+		picker.logo:SetTexture(PickerLogoPath(picker.selectedKey))
 	end
 	if picker.confirm then
 		if picker.selectedKey then
@@ -2221,28 +2400,49 @@ function UI:CreateProfilePicker()
 	if self.profilePicker then
 		return self.profilePicker
 	end
+	-- Compact dialog: solo + team ruleset rows, a short description, then footer.
+	-- Window chrome matches the hub, so RestyleProfilePicker keeps the portrait
+	-- ring filled and the title clear of Blizzard's metal header.
 	local frame = CreateFrame("Frame", "IronwardProfilePicker", UIParent, "BackdropTemplate")
-	frame:SetSize(560, 540)
+	local profileCount = #(IW.Profiles:All())
+	local listHeight = 20 + (profileCount * 34)
+	frame:SetSize(560, 230 + listHeight)
 	frame:SetPoint("CENTER")
 	frame:SetFrameStrata("FULLSCREEN_DIALOG")
 	frame:SetFrameLevel(250)
+	frame:SetMovable(true)
 	frame:EnableMouse(true)
 	frame:SetClampedToScreen(true)
+	frame:RegisterForDrag("LeftButton")
+	frame:SetScript("OnDragStart", frame.StartMoving)
+	frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
 	frame:Hide()
 	AddBackdrop(frame, nil, "window")
 	self.profilePicker = frame
 
+	local logo = frame:CreateTexture(nil, "ARTWORK", nil, 2)
+	logo:SetTexture(PickerLogoPath("ironman"))
+	if logo.SetMask then
+		pcall(logo.SetMask, logo, "Interface\\CharacterFrame\\TempPortraitAlphaMask")
+	end
+	frame.logo = logo
+
 	local title = MakeFont(frame, "GameFontNormalLarge", "CHOOSE YOUR CHALLENGE")
-	title:SetPoint("TOPLEFT", 22, -20)
 	title:SetTextColor(T("title"))
-	local hint = MakeFont(frame, "GameFontDisableSmall", "Pick a ruleset for this character. Once locked, it cannot be switched.")
-	hint:SetPoint("TOPLEFT", 22, -46)
-	hint:SetWidth(516)
+	frame.title = title
+
+	local hint = MakeFont(frame, "GameFontDisableSmall", "Pick a ruleset for this character. Once locked, it cannot be switched. Team presets follow wowchallenges party rules.")
 	hint:SetWordWrap(true)
+	frame.hint = hint
+
+	local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
+	close:SetScript("OnClick", function()
+		frame:Hide()
+	end)
+	frame.close = close
 
 	local list = CreateFrame("Frame", nil, frame, "BackdropTemplate")
-	list:SetPoint("TOPLEFT", 18, -78)
-	list:SetSize(524, 286)
+	list:SetSize(524, listHeight)
 	AddBackdrop(list, true, nil, "rowBg", "rowBorder")
 	frame.list = list
 
@@ -2259,8 +2459,6 @@ function UI:CreateProfilePicker()
 	end
 
 	local description = MakeFont(frame, "GameFontHighlightSmall", "")
-	description:SetPoint("TOPLEFT", 22, -380)
-	description:SetWidth(516)
 	description:SetWordWrap(true)
 	description:SetTextColor(T("textSoft"))
 	frame.description = description
@@ -2284,11 +2482,23 @@ function UI:CreateProfilePicker()
 		frame:Hide()
 	end)
 	later:SetPoint("BOTTOMRIGHT", -22, 18)
+	frame.later = later
 
+	-- Anchored above the buttons so the ruleset description can sit under the
+	-- list without a dead band of empty chrome in the middle.
 	local warn = MakeFont(frame, "GameFontDisableSmall", "Decide later keeps the provisional ruleset until you lock one. From level 10, register on wowchallenges.com for the community leaderboard (not a sponsor — that site is why Ironward exists).")
-	warn:SetPoint("BOTTOMLEFT", 22, 52)
-	warn:SetWidth(516)
+	warn:SetPoint("BOTTOMLEFT", confirm, "TOPLEFT", 0, 10)
+	warn:SetPoint("BOTTOMRIGHT", later, "TOPRIGHT", 0, 10)
+	warn:SetHeight(36)
 	warn:SetWordWrap(true)
+	warn:SetJustifyV("BOTTOM")
+	frame.warn = warn
+
+	self:RestyleProfilePicker()
+
+	if UISpecialFrames then
+		table.insert(UISpecialFrames, "IronwardProfilePicker")
+	end
 
 	return frame
 end
@@ -2307,6 +2517,7 @@ function UI:ShowProfilePicker()
 		return
 	end
 	local current = IW:CurrentProfile()
+	self:RestyleProfilePicker()
 	self:SelectProfilePicker(current and current.key or "ironman")
 	picker:Show()
 	picker:Raise()
@@ -2390,29 +2601,36 @@ function UI:CreateToast()
 	toast:SetClampedToScreen(true)
 	toast:SetFrameLevel(1000)
 	toast:Hide()
-	AddBackdrop(toast, nil, "tooltip", "toastBg", "toastBorder")
-	-- The glow follows the toast style (gold or emerald), so ApplyTheme sets it
-	-- from toastStyle instead of a fixed palette key.
+	-- Panel chrome: Blizzard theme gets the same recessed marble inset as hub
+	-- panels; painted themes use their toastBg / toastBorder palette.
+	AddBackdrop(toast, nil, "panel", "toastBg", "toastBorder")
+	toast.accent = toast:CreateTexture(nil, "BORDER")
+	toast.accent:SetPoint("TOPLEFT", 4, -4)
+	toast.accent:SetPoint("TOPRIGHT", -4, -4)
+	toast.accent:SetHeight(3)
+	ThemedTexture(toast.accent, "toastTitle"):SetColorTexture(T("toastTitle"))
 	toast.glow = toast:CreateTexture(nil, "BACKGROUND")
-	toast.glow:SetPoint("TOPLEFT", 2, -2)
-	toast.glow:SetPoint("BOTTOMRIGHT", -2, 2)
-	toast.glow:SetColorTexture(T("toastGlow"))
+	toast.glow:SetPoint("TOPLEFT", 3, -3)
+	toast.glow:SetPoint("BOTTOMRIGHT", -3, 3)
+	ThemedTexture(toast.glow, "toastGlow"):SetColorTexture(T("toastGlow"))
 	toast.icon = toast:CreateTexture(nil, "ARTWORK")
 	toast.icon:SetTexture("Interface\\Icons\\INV_Misc_Trophy_Argent")
 	toast.icon:SetSize(56, 56)
-	toast.icon:SetPoint("LEFT", 14, 0)
+	toast.icon:SetPoint("LEFT", 16, 0)
 	toast.title = MakeFont(toast, "GameFontNormalSmall", "ACHIEVEMENT EARNED")
-	toast.title:SetPoint("TOPLEFT", 82, -12)
+	toast.title:SetPoint("TOPLEFT", 84, -14)
 	toast.title:SetTextColor(T("toastTitle"))
 	toast.name = MakeFont(toast, "GameFontNormalLarge", "")
-	toast.name:SetPoint("TOPLEFT", 82, -30)
-	toast.name:SetWidth(330)
+	toast.name:SetPoint("TOPLEFT", 84, -32)
+	toast.name:SetWidth(320)
+	toast.name:SetTextColor(T("title"))
 	toast.description = MakeFont(toast, "GameFontDisableSmall", "")
-	toast.description:SetPoint("TOPLEFT", 82, -54)
-	toast.description:SetWidth(330)
+	toast.description:SetPoint("TOPLEFT", 84, -54)
+	toast.description:SetWidth(320)
 	toast.description:SetWordWrap(true)
+	toast.description:SetTextColor(T("textSoft"))
 	toast.points = MakeFont(toast, "GameFontNormalSmall", "")
-	toast.points:SetPoint("BOTTOMRIGHT", -14, 10)
+	toast.points:SetPoint("BOTTOMRIGHT", -16, 12)
 	toast.points:SetTextColor(T("toastTitle"))
 	toast:SetScript("OnUpdate", function(self, elapsed)
 		self.elapsed = (self.elapsed or 0) + elapsed
@@ -2433,22 +2651,53 @@ function UI:CreateToast()
 	end)
 	self.toast = toast
 	self.toastQueue = {}
+	self:StyleToast()
+end
+
+-- Match toast accents to the active UI theme. Blizzard art hides the painted
+-- accent/glow so the marble inset reads cleanly.
+function UI:StyleToast()
+	local toast = self.toast
+	if not toast then
+		return
+	end
+	local usesArt = IW.Theme:UsesArt()
+	if toast.accent then
+		if usesArt then
+			toast.accent:Hide()
+		else
+			toast.accent:Show()
+			toast.accent:SetColorTexture(T("toastTitle"))
+		end
+	end
+	if toast.glow then
+		if usesArt then
+			toast.glow:Hide()
+		else
+			toast.glow:Show()
+			toast.glow:SetColorTexture(T("toastGlow"))
+		end
+	end
+	if toast.title then
+		toast.title:SetText("ACHIEVEMENT EARNED")
+		toast.title:SetTextColor(T("toastTitle"))
+	end
+	if toast.name then
+		toast.name:SetTextColor(T("title"))
+	end
+	if toast.points then
+		toast.points:SetTextColor(T("toastTitle"))
+	end
+	if toast.description then
+		toast.description:SetTextColor(T("textSoft"))
+	end
 end
 
 function UI:PlayToast(definition)
 	if not self.toast or not definition then
 		return
 	end
-	local style = IW.db.settings.toastStyle or "gold"
-	if style == "emerald" then
-		self.toast:SetBackdropBorderColor(T("ok"))
-		self.toast.glow:SetColorTexture(T("toastGlowEmerald"))
-		self.toast.title:SetTextColor(T("ok"))
-	else
-		self.toast:SetBackdropBorderColor(T("toastBorder"))
-		self.toast.glow:SetColorTexture(T("toastGlow"))
-		self.toast.title:SetTextColor(T("toastTitle"))
-	end
+	self:StyleToast()
 	self.toast.name:SetText(definition.name or "Achievement")
 	self.toast.description:SetText(definition.description or "")
 	self.toast.points:SetText("+" .. tostring(definition.points or 10) .. " points")
@@ -2478,9 +2727,17 @@ function UI:ShowAchievementToast(definition)
 end
 
 function UI:TestToast()
-	self:ShowAchievementToast({
-		name = "Test Achievement",
-		description = "The Ironward achievement engine is ready.",
+	if not self.toast then
+		self:CreateToast()
+	end
+	if self.toast then
+		self.toastQueue = {}
+		self.toast:Hide()
+		self.toastActive = nil
+	end
+	self:PlayToast({
+		name = "Theme toast preview",
+		description = "Achievement popup chrome follows the UI theme under Rules & Settings.",
 		points = 10,
 	})
 end
@@ -2673,6 +2930,7 @@ function UI:RestyleWindow()
 		self.close:ClearAllPoints()
 		self.close:SetPoint("TOPRIGHT", closeX, closeY)
 	end
+	self:RestyleProfilePicker()
 end
 
 function UI:ApplyTheme()
@@ -2687,7 +2945,7 @@ function UI:ApplyTheme()
 		local newColors = newTheme.colors
 		for index = 1, #self.themeFonts do
 			local font = self.themeFonts[index]
-			if font and font.GetTextColor then
+			if font and font.GetTextColor and not font.iwThemeKey then
 				local r, g, b, a = font:GetTextColor()
 				local key = MatchThemeColor(oldColors, r, g, b)
 				local color = key and newColors[key]
@@ -2695,6 +2953,13 @@ function UI:ApplyTheme()
 					font:SetTextColor(color[1], color[2], color[3], a or 1)
 				end
 			end
+		end
+	end
+	-- Explicit palette keys win over RGB matching (changelog headings, toast, etc).
+	for index = 1, #self.themeFonts do
+		local font = self.themeFonts[index]
+		if font and font.iwThemeKey then
+			font:SetTextColor(T(font.iwThemeKey))
 		end
 	end
 	for index = 1, #self.themeTextures do
@@ -2718,15 +2983,9 @@ function UI:ApplyTheme()
 		self.banner.text:SetTextColor(T(key))
 	end
 	if self.toast then
-		local emerald = IW.db and IW.db.settings.toastStyle == "emerald"
-		self.toast:SetBackdropBorderColor(T(emerald and "ok" or "toastBorder"))
-		if self.toast.glow then
-			self.toast.glow:SetColorTexture(T(emerald and "toastGlowEmerald" or "toastGlow"))
-		end
-		if self.toast.title then
-			self.toast.title:SetTextColor(T(emerald and "ok" or "toastTitle"))
-		end
+		self:StyleToast()
 	end
+	self:RefreshChanges()
 	-- SelectTab -> Refresh already refreshes the settings tab, HUD and an open
 	-- history window. Only update the settings labels directly when that path
 	-- will not run.
@@ -2773,6 +3032,8 @@ function UI:Refresh()
 			self:RefreshCharacters()
 		elseif self.currentTab == "settings" then
 			self:RefreshSettings()
+		elseif self.currentTab == "changes" then
+			self:RefreshChanges()
 		end
 	end
 end

@@ -410,6 +410,29 @@ local function AddGearWarning(slot, info, kind, message, keep, state)
 	IW:Warn(key, "red", message, "Equipped " .. tostring(info.name) .. " in " .. (SLOT_BY_ID[slot] and SLOT_BY_ID[slot].name or ("slot " .. tostring(slot))) .. ".")
 end
 
+-- wowchallenges flags green+ shirts/tabards for most runs. Worgen Hunter,
+-- Rogue, and Warrior keep the auto-equipped Gilnean starter shirt.
+local function CosmeticQualityAllowed(slotId, quality)
+	if quality <= IW:MaxQuality() then
+		return true
+	end
+	if slotId ~= 4 or quality ~= 2 then
+		return false
+	end
+	local race
+	if UnitRace then
+		local ok, _, english = pcall(UnitRace, "player")
+		if ok then
+			race = english
+		end
+	end
+	local class = IW:PlayerClass()
+	if race == "Worgen" and (class == "HUNTER" or class == "ROGUE" or class == "WARRIOR") then
+		return true
+	end
+	return false
+end
+
 function Rules:ScanGear()
 	if not IW.initialized or not IW.charDB then
 		return
@@ -464,6 +487,11 @@ function Rules:ScanGear()
 				if IW:Allowed("banEnchants") and info.hasEnchant and not IsAllowedEnchant(slot.id, info) then
 					AddGearWarning(slot.id, info, "enchant", "DISALLOWED: enchants are not allowed.", keep, state)
 				end
+			elseif not CosmeticQualityAllowed(slot.id, info.quality) then
+				-- Shirt / tabard quality is checked by wowchallenges now.
+				AddGearWarning(slot.id, info, "quality",
+					"DISALLOWED: " .. IW:QualityName(info.quality) .. " shirts and tabards are above your " .. IW:QualityName(maxQuality) .. " cap.",
+					keep, state)
 			end
 		elseif slot.core then
 			if not weakest or weakest.ilvl > 0 then
@@ -561,24 +589,9 @@ function Rules:CheckActivities()
 			IW:ClearWarning(warningKey, true)
 		end
 	end
-	local warMode = false
-	if C_PvP then
-		for _, method in ipairs({ "IsWarModeActive", "IsWarModeDesired" }) do
-			local func = C_PvP[method]
-			if type(func) == "function" then
-				local ok, active = pcall(func)
-				if ok and active then
-					warMode = true
-				end
-			end
-		end
-	end
-	if warMode and not IW:Allowed("allowPvP") then
-		keep["activity:warmode"] = true
-		IW:Warn("activity:warmode", "red", "War Mode and PvP talents are not allowed by this profile.", "Enabled War Mode.")
-	elseif not warMode then
-		IW:ClearWarning("activity:warmode", true)
-	end
+	-- wowchallenges allows War Mode on every listed challenge; a PvP death
+	-- still counts. Battlegrounds and arenas stay gated by allowPvP above.
+	IW:ClearWarning("activity:warmode", true)
 	IW:ClearWarnings("activity:", keep)
 	IW:UpdateUI()
 end
@@ -593,19 +606,53 @@ function Rules:QueueActivityCheck()
 	end)
 end
 
+local function PartyHasWarlock()
+	if IW:PlayerClass() == "WARLOCK" then
+		return true
+	end
+	if not UnitExists or not UnitClass then
+		return false
+	end
+	for index = 1, 4 do
+		local unit = "party" .. index
+		if UnitExists(unit) then
+			local ok, _, class = pcall(UnitClass, unit)
+			if ok and class == "WARLOCK" then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function HealthstoneAllowed()
+	if IW:PlayerClass() == "WARLOCK" or IW:Allowed("allowHealthstone") then
+		return true
+	end
+	-- Iron/Green/Blood Team: healthstones are allowed while a Warlock is grouped.
+	return IW:Allowed("teamHealthstone") and PartyHasWarlock()
+end
+
 local function BuffReason(name, spellID)
 	local lower = string.lower(tostring(name or ""))
 	if lower:find("healthstone", 1, true) then
-		if IW:PlayerClass() == "WARLOCK" or IW:Allowed("allowHealthstone") then
+		if HealthstoneAllowed() then
 			return nil
 		end
 		return "Healthstones are not allowed for this class and profile."
 	end
-	if lower:find("flask", 1, true) or lower:find("elixir", 1, true) or lower:find("potion", 1, true) then
+	-- Tin Man allows healing/mana potions but still bans elixirs and flasks.
+	if lower:find("flask", 1, true) or lower:find("elixir", 1, true) then
+		if IW:Allowed("allowFlasks") or IsClassSpell(spellID) then
+			return nil
+		end
+		return "Flasks and elixirs are not allowed by this profile."
+	end
+	if lower:find("potion", 1, true) then
 		if IW:Allowed("allowPotions") or IsClassSpell(spellID) then
 			return nil
 		end
-		return "Flasks, elixirs, and potions are not allowed by this profile."
+		return "Potions are not allowed by this profile."
 	end
 	if lower:find("well fed", 1, true) or lower:find("food", 1, true) or lower:find("refreshment", 1, true) then
 		if IW:Allowed("allowFood") then
@@ -619,6 +666,10 @@ local function BuffReason(name, spellID)
 		end
 	end
 	if lower:find("external", 1, true) then
+		-- Team presets allow party buffs (Blessing of Kings, etc.).
+		if IW:Allowed("team") or IW:Allowed("allowGroups") then
+			return nil
+		end
 		return "External buffs are not allowed while solo."
 	end
 	return nil
@@ -683,7 +734,7 @@ function Rules:CheckHealthstone()
 	if not IW.initialized or not IW.charDB then
 		return
 	end
-	if IW:PlayerClass() == "WARLOCK" or IW:Allowed("allowHealthstone") then
+	if HealthstoneAllowed() then
 		IW:ClearWarning("healthstone", true)
 		return
 	end
@@ -729,11 +780,11 @@ function Rules:CheckProfessions()
 		local professions = { GetProfessions() }
 		for _, index in ipairs(professions) do
 			if index then
-				local name, _, rank
+				local name
 				if GetProfessionInfo then
-					local ok, value1, _, value3 = pcall(GetProfessionInfo, index)
+					local ok, value1 = pcall(GetProfessionInfo, index)
 					if ok then
-						name, rank = value1, value3
+						name = value1
 					end
 				end
 				if name then
@@ -744,7 +795,11 @@ function Rules:CheckProfessions()
 	end
 	IW.state.professionCount = count
 	if count > 0 and not IW:Allowed("allowProfessions") then
+		-- wowchallenges red-flags primary professions and yellow-flags
+		-- secondaries; without a clean split, any learned skill is a soft flag.
 		IW:Warn("profession", "yellow", "Professions are not allowed by this profile.", "A profession is learned.")
+	elseif IW:Allowed("requireProfessionBy21") and IW:PlayerLevel() >= 21 and count < 1 then
+		IW:Warn("profession", "red", "Working Man needs at least one profession by level 21.", "No profession learned.")
 	else
 		IW:ClearWarning("profession", true)
 	end
@@ -825,17 +880,25 @@ function Rules:Spellcast(unit, castGUID, spellID)
 	name = IW:Text(name) or ""
 	local lower = string.lower(name)
 	if lower:find("healthstone", 1, true) then
-		if IW:PlayerClass() ~= "WARLOCK" and not IW:Allowed("allowHealthstone") then
-			IW:Warn("healthstone:used", "red", "Healthstone used while not a Warlock.", "Healthstones are forbidden.")
+		if not HealthstoneAllowed() then
+			IW:Warn("healthstone:used", "red", "Healthstone used without a Warlock on the run.", "Healthstones are forbidden.")
 		end
 	end
-	if lower:find("potion", 1, true) or lower:find("elixir", 1, true) or lower:find("flask", 1, true) then
+	if lower:find("flask", 1, true) or lower:find("elixir", 1, true) then
+		IW.state.usedPotion = true
+		IW.state.closeCall = false
+		IW.state.closeCallSurvived = false
+		local safeSpellID = IW:Number(spellID)
+		if not IW:Allowed("allowFlasks") and not IsClassSpell(safeSpellID) then
+			IW:Warn("spell:consumable", "red", (name ~= "" and name or "Consumable") .. " used: flasks and elixirs are not allowed.", "A flask or elixir was used.")
+		end
+	elseif lower:find("potion", 1, true) then
 		IW.state.usedPotion = true
 		IW.state.closeCall = false
 		IW.state.closeCallSurvived = false
 		local safeSpellID = IW:Number(spellID)
 		if not IW:Allowed("allowPotions") and not IsClassSpell(safeSpellID) then
-			IW:Warn("spell:consumable", "red", (name ~= "" and name or "Consumable") .. " used: consumables are not allowed.", "A consumable was used.")
+			IW:Warn("spell:consumable", "red", (name ~= "" and name or "Consumable") .. " used: potions are not allowed.", "A potion was used.")
 		end
 	end
 end
@@ -1000,8 +1063,12 @@ IW:RegisterModule(function()
 	IW:On("SKILL_LINES_CHANGED", function()
 		Rules:CheckProfessions()
 	end)
+	IW:On("QUEST_TURNED_IN", function()
+		IW:RecordQuestTurnIn()
+	end)
 	IW:On("GROUP_ROSTER_UPDATE", function()
 		Rules:QueueActivityCheck()
+		Rules:CheckHealthstone()
 	end)
 	IW:On("ZONE_CHANGED_NEW_AREA", function()
 		Rules:QueueActivityCheck()

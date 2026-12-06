@@ -11,9 +11,9 @@ For support and feedback, join the [Ironward Discord](https://discord.gg/wyGwzUS
 
 ## Highlights
 
-- **Seven rulesets:** Iron Man, Green Man, Tin Man, Pacifist, Working Man, Bloodthirsty, and a fully configurable Custom ruleset.
+- **Ten rulesets:** Iron Man, Iron Team, Green Man, Green Team, Tin Man, Pacifist, Working Man, Bloodthirsty, Blood Team, and Custom.
 - **Challenge lock:** new characters pick a ruleset on login and lock it for that character. Custom switches still work when Custom is locked in; the account shares the achievements.
-- **Account-wide achievements** with custom art for the named milestones, plus a nine-step level 10-90 ladder for each ruleset (81 achievements total).
+- **Account-wide achievements** with custom art for the named milestones, plus a nine-step level 10-90 ladder for each wowchallenges preset (99 ladder + named achievements).
 - **Characters dashboard** with level, level cap, rested XP, ruleset, class, realm, and last-seen time for every Ironward character.
 - **Gear guidance:** slot-by-slot scanning, hover tooltips with equipped compare, Chromie Time / War Within / Midnight vendor packs, live merchant scans, bags & AH suggestions, a wishlist, and a filter for the slots that need attention.
 - **Status dashboard and minimap button** showing the active ruleset, level, green/yellow/red status, and live warnings.
@@ -53,21 +53,24 @@ Rulesets are locked per character after confirm. Custom still lets you tweak its
 
 | Ruleset | Gear | Allowed | Blocked |
 | --- | --- | --- | --- |
-| **Iron Man** | White and grey only | Soloing and questing | Groups, dungeons, raids, scenarios, PvP, professions, food, potions |
-| **Green Man** | Green (Uncommon) or lower; no gems, sockets, or enchants | Soloing and questing; a green item must be equipped before level 20 | Groups, dungeons, raids, scenarios, PvP, professions, food, potions |
-| **Tin Man** | White and grey only; no sockets, gems, or enchants | Soloing and questing | Groups, dungeons, raids, scenarios, PvP, professions, food, potions |
-| **Pacifist** | White and grey only | Professions, soloing and questing | Killing blows, groups, dungeons, raids, scenarios, PvP, food, potions |
-| **Working Man** | Green or lower | Professions, food, potions, soloing and questing | Groups, dungeons, raids, scenarios, PvP |
-| **Bloodthirsty** | Green or lower | PvP, groups, dungeons, professions, food, potions, healthstones | Raids, scenarios |
+| **Iron Man** | White and grey only; no enchants | Solo questing; War Mode | Groups, dungeons, raids, delves, BGs/arenas, professions, food buffs, potions/flasks |
+| **Iron Team** | White and grey only; no enchants | Party of 2–5, dungeons, team buffs; War Mode | Raids, delves, BGs/arenas, professions, food buffs, potions/flasks |
+| **Green Man** | Green or lower; no gems or enchants; ≥1 green by 20 | Solo questing; War Mode | Groups, dungeons, raids, delves, BGs/arenas, professions, food buffs, potions/flasks |
+| **Green Team** | Green or lower; no enchants | Party of 2–5, dungeons, team buffs; War Mode | Raids, delves, BGs/arenas, professions, food buffs, potions/flasks |
+| **Tin Man** | White and grey only; no enchants | Deaths, food buffs, healing/mana potions, healthstones; War Mode | Groups, dungeons, raids, delves, BGs/arenas, professions, elixirs/flasks |
+| **Pacifist** | White and grey only; no enchants | Professions; War Mode | Killing blows, groups, dungeons, raids, delves, BGs/arenas, food buffs, potions/flasks |
+| **Working Man** | White and grey only; no enchants | All professions (≥1 by level 21); War Mode | Groups, dungeons, raids, delves, BGs/arenas, food buffs, potions/flasks |
+| **Bloodthirsty** | Green or lower; no enchants | Minimal quests (wowchallenges allowlist); War Mode | Groups, dungeons, raids, delves, BGs/arenas, professions, food buffs, potions/flasks |
+| **Blood Team** | White and grey only; no enchants | Party of 2–5, dungeons, minimal quests; War Mode | Raids, delves, BGs/arenas, professions, food buffs, potions/flasks |
 | **Custom** | Configurable quality cap | Configurable activities | Configurable activities |
 
-The Rules & Settings tab explains exactly what the active preset enforces and lets Custom set its own quality cap and activity permissions.
+Presets follow [wowchallenges.com](https://wowchallenges.com/) (including [Iron Team](https://wowchallenges.com/challangeinfo/iron-team/), [Green Team](https://wowchallenges.com/challangeinfo/green-team/), and [Blood Team](https://wowchallenges.com/challangeinfo/blood-team/)). Team healthstones are allowed while a Warlock is in the party. The Rules & Settings tab explains the active preset and lets Custom set its own quality cap and permissions.
 
 ## Achievements
 
 Achievement records are account-wide (`IronwardDB.achievements`), so alts on different realms and rulesets contribute to the same list. The ruleset and its ladder credit stay on the character (`IronwardCharDB`).
 
-- Each of the seven rulesets has level milestones at 10, 20, 30, 40, 50, 60, 70, 80, and 90, worth 5 to 60 points.
+- Each wowchallenges preset (solo and team) has level milestones at 10, 20, 30, 40, 50, 60, 70, 80, and 90, worth 5 to 60 points.
 - A ladder tier counts only when the character crosses that level while the ruleset is active. Reaching 90 on one ruleset and then switching does not award the other rulesets' ladders.
 - On the first load after 1.2.0, tiers already reached on the character's current ruleset are credited once.
 - The remaining achievements cover close calls, no-death runs, gold, professions, and other milestones. Four old generic level milestones live in the **Legacy** category.
