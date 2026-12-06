@@ -2,6 +2,15 @@
 
 All notable changes to Ironward. The in-game **Changes** tab carries the same release highlights.
 
+## [1.2.5] - 2026-12-06
+
+No achievements without a locked challenge.
+
+### Hotfix
+
+- Logging into a character without a locked challenge no longer awards ladder or milestone achievements. Unlocked alts also clear provisional backfill and revoke those false awards for that character.
+- Level milestones only count tiers crossed after the challenge is locked. Locking Iron Man on a level-90 alt will not instantly grant the full ladder.
+
 ## [1.2.4] - 2026-12-06
 
 wowchallenges rules and team presets.

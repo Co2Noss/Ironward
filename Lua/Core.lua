@@ -12,7 +12,7 @@ end
 _G.Ironward = IW
 
 IW.name = "Ironward"
-IW.version = "1.2.4"
+IW.version = "1.2.5"
 IW.media = "Interface\\AddOns\\" .. tostring(addonName) .. "\\Media\\"
 -- Community leaderboards that inspired this addon. Not a sponsor or affiliate.
 IW.WOWCHALLENGES_URL = "https://wowchallenges.com/"
@@ -810,6 +810,7 @@ function IW:SetProfile(key, options)
 		return false
 	end
 	local changed = self.charDB.profile ~= profile.key
+	local lockingNow = options.lock and not self:IsProfileLocked()
 	self.charDB.profile = profile.key
 	if options.lock then
 		self.charDB.profileLocked = true
@@ -820,7 +821,8 @@ function IW:SetProfile(key, options)
 		end
 	end
 	if self.Achievements and self.Achievements.StartLadder then
-		self.Achievements:StartLadder(profile.key)
+		-- Fresh locks wipe provisional ladder credit from unlocked logins.
+		self.Achievements:StartLadder(profile.key, lockingNow and true or false)
 	end
 	-- Clear live rules so the new profile can rebuild them without stale
 	-- violations from the previous preset.

@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ironward — Challenge guard for WoW Retail</title>
+<meta name="description" content="Ironward watches your challenge run on World of Warcraft Retail: rulesets, gear, consumables, achievements, and a full control hub. Built for the wowchallenges.com community.">
+<link rel="icon" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Fira+Sans:wght@400;600&family=Montserrat:wght@400;600&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script>
+(function () {
+  try {
+    var key = 'ironward-theme';
+    var stored = localStorage.getItem(key);
+    var theme = (stored === 'light' || stored === 'dark')
+      ? stored
+      : (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+    document.documentElement.setAttribute('data-theme', theme);
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+})();
+</script>
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#top">
+      <img src="assets/logo.png" alt="" width="34" height="34">
+      <span>Ironward</span>
+    </a>
+    <nav class="nav-links">
+      <a href="#features">Features</a>
+      <a href="#rulesets">Rulesets</a>
+      <a href="#themes">Themes</a>
+      <a href="#commands">Commands</a>
+      <a href="#install">Install</a>
+    </nav>
+    <div class="nav-actions">
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode" title="Toggle light or dark mode">
+        <svg class="icon icon-moon" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg class="icon icon-sun" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0-5a1 1 0 0 1 1 1v1a1 1 0 1 1-2 0V3a1 1 0 0 1 1-1zm0 18a1 1 0 0 1 1 1v1a1 1 0 1 1-2 0v-1a1 1 0 0 1 1-1zM3 11a1 1 0 1 0 0 2h1a1 1 0 1 0 0-2H3zm17 0a1 1 0 1 0 0 2h1a1 1 0 1 0 0-2h-1zM5.6 4.2a1 1 0 0 1 1.4 0l.7.7a1 1 0 1 1-1.4 1.4l-.7-.7a1 1 0 0 1 0-1.4zm12.7 12.7a1 1 0 0 1 1.4 0l.7.7a1 1 0 1 1-1.4 1.4l-.7-.7a1 1 0 0 1 0-1.4zM18.4 4.2a1 1 0 0 1 0 1.4l-.7.7a1 1 0 1 1-1.4-1.4l.7-.7a1 1 0 0 1 1.4 0zM5.6 18.2a1 1 0 0 1 0 1.4l-.7.7a1 1 0 1 1-1.4-1.4l.7-.7a1 1 0 0 1 1.4 0z"/></svg>
+      </button>
+      <a class="btn btn-small btn-gold" href="https://www.curseforge.com/wow/addons/ironward" target="_blank" rel="noopener"><svg class="icon" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18.326 9.2145S23.2261 8.4418 24 6.1882h-7.5066V4.4H0l2.0318 2.3576V9.173s5.1267-.2665 7.1098 1.2372c2.7146 2.516-3.053 5.917-3.053 5.917L5.0995 19.6c1.5465-1.4726 4.494-3.3775 9.8983-3.2857-2.0565.65-4.1245 1.6651-5.7344 3.2857h10.9248l-1.0288-3.2726s-7.918-4.6688-.8336-7.1127z"/></svg>Download</a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="pill">Version 1.2.5</span> Retail Midnight</p>
+        <h1>Ironward</h1>
+        <p class="lede">
+          Challenge guard for WoW Retail. Pick a ruleset, lock it to the character, and Ironward
+          watches the gear you equip, the buffs you take, and the content you enter — with upgrades,
+          achievements, and a status dashboard in one hub.
+        </p>
+        <p class="hero-note"><strong>Built for wowchallenges.com</strong> — not a sponsor or affiliate. From level 10, register there for the community leaderboard.</p>
+        <div class="cta-row">
+          <a class="btn btn-gold" href="https://www.curseforge.com/wow/addons/ironward" target="_blank" rel="noopener"><svg class="icon" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18.326 9.2145S23.2261 8.4418 24 6.1882h-7.5066V4.4H0l2.0318 2.3576V9.173s5.1267-.2665 7.1098 1.2372c2.7146 2.516-3.053 5.917-3.053 5.917L5.0995 19.6c1.5465-1.4726 4.494-3.3775 9.8983-3.2857-2.0565.65-4.1245 1.6651-5.7344 3.2857h10.9248l-1.0288-3.2726s-7.918-4.6688-.8336-7.1127z"/></svg>Get it on CurseForge</a>
+          <a class="btn btn-ghost" href="https://github.com/Co2Noss/Ironward/releases" target="_blank" rel="noopener"><svg class="icon" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub release</a>
+          <a class="btn btn-ghost" href="https://discord.gg/wyGwzUSb6k" target="_blank" rel="noopener"><svg class="icon" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>Join Discord</a>
+        </div>
+        <div class="hero-badges">
+          <a id="cf-downloads" class="cf-stat" href="https://www.curseforge.com/wow/addons/ironward" target="_blank" rel="noopener" hidden>
+            <span class="cf-stat-dot" aria-hidden="true"></span>
+            <strong id="cf-downloads-count"></strong>
+            <span>downloads on CurseForge</span>
+          </a>
+        </div>
+        <p class="hero-note">No required libraries. Auctionator is optional for AH price hints.</p>
+      </div>
+
+      <div class="hero-art">
+        <div class="glow"></div>
+        <img class="logo" src="assets/logo.png" alt="Ironward logo" width="320" height="320">
+      </div>
+    </div>
+  </section>
+
+  <section class="strip-band">
+    <div class="wrap strip-grid">
+      <div>
+        <h2 class="h-small">Lock a challenge. Play the run.</h2>
+        <p class="muted">
+          New characters pick a ruleset on login and lock it. Ironward then watches equipment,
+          consumables, and activities, and surfaces warnings on the banner, status dashboard, and Activity Log.
+        </p>
+        <ul class="ticks">
+          <li>Ten presets aligned with wowchallenges.com, plus Custom</li>
+          <li>Account-wide achievements; ladder credit stays on the character</li>
+          <li>Gear upgrades with Chromie / War Within / Midnight vendor packs</li>
+        </ul>
+      </div>
+      <figure class="strip-shot">
+        <img src="assets/feat-legend.png" alt="Ironward Legend achievement badge" width="256" height="256">
+        <figcaption>Custom milestone art</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="features" class="section">
+    <div class="wrap">
+      <p class="eyebrow">Features</p>
+      <h2>One hub for the whole run</h2>
+      <div class="cards">
+        <article class="card">
+          <h3>Challenge lock</h3>
+          <p>Confirm a ruleset once per character. Switching presets afterward is blocked; Custom still lets you tweak its own switches.</p>
+        </article>
+        <article class="card">
+          <h3>Live enforcement</h3>
+          <p>Illegal gear, gems, enchants, food, potions, flasks, groups, dungeons, and more — warned with sound, banner, and dashboard status.</p>
+        </article>
+        <article class="card">
+          <h3>Gear upgrades</h3>
+          <p>Slot overview, hover compare, bags &amp; AH suggestions, live merchant scans, wishlist, and Chromie Time vendor packs through Midnight.</p>
+        </article>
+        <article class="card">
+          <h3>Achievements</h3>
+          <p>Named milestones with custom art, plus a 10–90 ladder for every wowchallenges preset. Awards only after a challenge is locked.</p>
+        </article>
+        <article class="card">
+          <h3>Characters</h3>
+          <p>Account list of every Ironward character: level, rested XP, ruleset, class, realm, and last seen. Remove alts you no longer track.</p>
+        </article>
+        <article class="card">
+          <h3>Milestones out loud</h3>
+          <p>Optional emote, say, or guild announce when you earn a milestone — with a raid marker that matches the challenge.</p>
+        </article>
+        <article class="card">
+          <h3>Status dashboard</h3>
+          <p>Always-on mini HUD: challenge badge, level, green/yellow/red status, and live warning lines. Click opens the hub.</p>
+        </article>
+        <article class="card">
+          <h3>Changes tab</h3>
+          <p>Collapsible version cards in-game, mirrored in the GitHub changelog. Section colors follow the UI theme you picked.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="rulesets" class="section">
+    <div class="wrap">
+      <p class="eyebrow">Rulesets</p>
+      <h2>Presets that match wowchallenges.com</h2>
+      <p class="muted" style="max-width: 62ch; margin-bottom: 1.5rem;">
+        Solo and team lines for Iron, Green, and Blood. Tin, Pacifist, Working Man, and Custom round out the picker.
+        Team healthstones are allowed while a Warlock is in the party.
+      </p>
+      <div class="cards">
+        <article class="card">
+          <h3>Iron Man / Iron Team</h3>
+          <p>White and grey only. Solo questing, or a 2–5 party with dungeons on Team. No enchants, professions, food, or potions.</p>
+        </article>
+        <article class="card">
+          <h3>Green Man / Green Team</h3>
+          <p>Green or lower. Solo needs a green by 20. Team allows groups and dungeons; raids and delves stay blocked.</p>
+        </article>
+        <article class="card">
+          <h3>Tin Man</h3>
+          <p>White and grey, but deaths, food buffs, healing/mana potions, and healthstones are allowed. Flasks and elixirs are not.</p>
+        </article>
+        <article class="card">
+          <h3>Pacifist</h3>
+          <p>White and grey, professions allowed, no killing blows. Solo only.</p>
+        </article>
+        <article class="card">
+          <h3>Working Man</h3>
+          <p>White and grey with all professions — learn at least one by level 21.</p>
+        </article>
+        <article class="card">
+          <h3>Bloodthirsty / Blood Team</h3>
+          <p>Kill-leveling with minimal quests. Solo uses green gear; Blood Team is white/grey with party and dungeons.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="screens" class="section">
+    <div class="wrap">
+      <p class="eyebrow">In game</p>
+      <h2>Milestone art that earns a toast</h2>
+      <p class="muted" style="max-width: 62ch; margin-bottom: 1.5rem;">Achievement badges ship as TGA with transparent plates. Ladder tiers reuse the ruleset badge.</p>
+      <div class="gallery">
+        <figure>
+          <button type="button" class="shot-btn" data-src="assets/feat-iron.png" data-alt="First Steps in Iron badge">
+            <img src="assets/feat-iron.png" alt="First Steps in Iron badge" width="220" height="220">
+          </button>
+          <figcaption>First Steps in Iron</figcaption>
+        </figure>
+        <figure>
+          <button type="button" class="shot-btn" data-src="assets/feat-green.png" data-alt="Touch of Emerald badge">
+            <img src="assets/feat-green.png" alt="Touch of Emerald badge" width="220" height="220">
+          </button>
+          <figcaption>Touch of Emerald</figcaption>
+        </figure>
+        <figure>
+          <button type="button" class="shot-btn" data-src="assets/feat-gear.png" data-alt="Thrifty Survivor badge">
+            <img src="assets/feat-gear.png" alt="Thrifty Survivor badge" width="220" height="220">
+          </button>
+          <figcaption>Thrifty Survivor</figcaption>
+        </figure>
+        <figure>
+          <button type="button" class="shot-btn" data-src="assets/feat-legend.png" data-alt="Ironward Legend badge">
+            <img src="assets/feat-legend.png" alt="Ironward Legend badge" width="220" height="220">
+          </button>
+          <figcaption>Ironward Legend</figcaption>
+        </figure>
+      </div>
+      <p class="muted" style="margin-top: 1rem;">Click a badge to see it full size.</p>
+    </div>
+  </section>
+
+  <section id="themes" class="section">
+    <div class="wrap">
+      <p class="eyebrow">Look</p>
+      <h2>The hub can wear six looks</h2>
+      <p class="muted" style="max-width: 62ch; margin-bottom: 1.5rem;">
+        Blizzard Dragonflight is the default — real panel chrome, rock fill, recessed insets.
+        Switch to Ironward emerald, ElvUI, RealUI, GW2UI, or EllesmereUI. Auto follows a loaded UI addon.
+        Themes apply instantly; the achievement toast follows too.
+      </p>
+      <div class="cards">
+        <article class="card"><h3>Blizzard</h3><p>Metal window, marble insets, native tooltip HUD.</p></article>
+        <article class="card"><h3>Ironward</h3><p>Near-black emerald panels and green accents.</p></article>
+        <article class="card"><h3>ElvUI</h3><p>Flat dark panels with a bright blue edge.</p></article>
+        <article class="card"><h3>RealUI</h3><p>Cool grey-blue panels and soft blue titles.</p></article>
+        <article class="card"><h3>GW2UI</h3><p>Warm brown panels with gold highlights.</p></article>
+        <article class="card"><h3>EllesmereUI</h3><p>Warm near-black with a teal accent.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section id="commands" class="section">
+    <div class="wrap">
+      <p class="eyebrow">Commands</p>
+      <h2>Everything from the chat box</h2>
+      <div class="cards">
+        <article class="card">
+          <h3><code>/iw</code> or <code>/ironward</code></h3>
+          <p>Open or close the hub.</p>
+        </article>
+        <article class="card">
+          <h3><code>/iw reset</code></h3>
+          <p>Restore the hub position and scale if a window ends up off screen.</p>
+        </article>
+      </div>
+      <p class="muted" style="margin-top: 1rem;">Alerts, announce, theme, dashboard, and custom rules live under Rules &amp; Settings.</p>
+    </div>
+  </section>
+
+  <section id="install" class="section">
+    <div class="wrap">
+      <p class="eyebrow">Install</p>
+      <h2>One folder into your AddOns</h2>
+      <div class="cards">
+        <article class="card">
+          <h3>1. Download</h3>
+          <p>Install from <a href="https://www.curseforge.com/wow/addons/ironward" target="_blank" rel="noopener">CurseForge</a>, or grab the <a href="https://github.com/Co2Noss/Ironward/releases/latest" target="_blank" rel="noopener">GitHub release</a>.</p>
+        </article>
+        <article class="card">
+          <h3>2. Unpack</h3>
+          <p>Extract so the addon lives at:</p>
+          <pre><code>World of Warcraft\_retail_\Interface\AddOns\Ironward\</code></pre>
+          <p>The folder must contain <code>Ironward.toc</code> directly.</p>
+        </article>
+        <article class="card">
+          <h3>3. Reload</h3>
+          <p>Restart the client or type <code>/reload</code>. On a new character, pick a challenge and lock it.</p>
+        </article>
+      </div>
+      <div class="cards" style="margin-top: 1.5rem;">
+        <article class="card">
+          <h3>Requirements</h3>
+          <p>World of Warcraft Retail, Interface <code>120107</code> and <code>120200</code>. No required libraries. Auctionator is optional.</p>
+        </article>
+        <article class="card" id="dl-chart-card" hidden>
+          <h3>CurseForge downloads</h3>
+          <p><strong id="dl-total"></strong> <span id="dl-delta" class="muted"></span></p>
+          <div id="dl-svg-wrap"></div>
+          <p id="dl-note" class="muted"></p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand">
+      <img src="assets/logo.png" alt="" width="40" height="40">
+      <div>
+        <strong>Ironward</strong>
+        <p class="muted">Challenge guard for WoW Retail · by Co2Noss</p>
+      </div>
+    </div>
+    <div class="footer-links">
+      <a href="https://github.com/Co2Noss/Ironward" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://www.curseforge.com/wow/addons/ironward" target="_blank" rel="noopener">CurseForge</a>
+      <a href="https://discord.gg/wyGwzUSb6k" target="_blank" rel="noopener">Discord</a>
+      <a href="https://wowchallenges.com/" target="_blank" rel="noopener">wowchallenges.com</a>
+      <a href="https://github.com/Co2Noss/Ironward/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>
+    </div>
+  </div>
+</footer>
+
+<div id="lightbox" class="lightbox" hidden>
+  <button type="button" class="lightbox-close" aria-label="Close">×</button>
+  <button type="button" class="lightbox-prev" aria-label="Previous">‹</button>
+  <button type="button" class="lightbox-next" aria-label="Next">›</button>
+  <img src="" alt="">
+  <p class="lightbox-caption"></p>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>

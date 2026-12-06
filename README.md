@@ -1,135 +1,116 @@
-# Ironward
+<p align="center">
+  <img src="site/assets/logo.png" alt="Ironward" width="180">
+</p>
 
-[![Release](https://github.com/Co2Noss/Ironward/actions/workflows/release.yml/badge.svg)](https://github.com/Co2Noss/Ironward/actions/workflows/release.yml)
-[![Discord](https://img.shields.io/badge/Discord-Join%20the%20Ironward%20Discord-5865F2?logo=discord&logoColor=white)](https://discord.gg/wyGwzUSb6k)
+<h1 align="center">Ironward</h1>
 
-Ironward is a World of Warcraft **Retail** addon for self-imposed challenge runs. Pick a ruleset and Ironward watches the gear you equip, the buffs and consumables you use, and the content you enter. Warnings land on the banner, status dashboard, and Activity Log by default (optional chat alerts in **Rules & Settings**), and one hub keeps the rules, upgrades, achievements, and history together.
+<p align="center"><strong>Challenge guard for WoW Retail.</strong></p>
 
-Ironward exists because of the community at [wowchallenges.com](https://wowchallenges.com/) — not a sponsor or affiliate. From **level 10**, register your character there to join the public challenge leaderboard.
+<p align="center">Version 1.2.5</p>
 
-For support and feedback, join the [Ironward Discord](https://discord.gg/wyGwzUSb6k).
+> **v1.2.5 — Hotfix.** Achievements no longer award on characters without a locked challenge. Logging a high-level alt with the addon enabled will not dump the ladder into your account. Feedback welcome on [Discord](https://discord.gg/wyGwzUSb6k) or [GitHub issues](https://github.com/Co2Noss/Ironward/issues).
 
-## Highlights
+<p align="center">
+  Pick a ruleset, lock it to the character, and Ironward watches gear, buffs, consumables, and content.<br>
+  Built for the community at <a href="https://wowchallenges.com/">wowchallenges.com</a> — not a sponsor or affiliate.
+</p>
 
-- **Ten rulesets:** Iron Man, Iron Team, Green Man, Green Team, Tin Man, Pacifist, Working Man, Bloodthirsty, Blood Team, and Custom.
-- **Challenge lock:** new characters pick a ruleset on login and lock it for that character. Custom switches still work when Custom is locked in; the account shares the achievements.
-- **Account-wide achievements** with custom art for the named milestones, plus a nine-step level 10-90 ladder for each wowchallenges preset (99 ladder + named achievements).
-- **Characters dashboard** with level, level cap, rested XP, ruleset, class, realm, and last-seen time for every Ironward character.
-- **Gear guidance:** slot-by-slot scanning, hover tooltips with equipped compare, Chromie Time / War Within / Midnight vendor packs, live merchant scans, bags & AH suggestions, a wishlist, and a filter for the slots that need attention.
-- **Status dashboard and minimap button** showing the active ruleset, level, green/yellow/red status, and live warnings.
-- **UI themes:** Blizzard Dragonflight by default, with Ironward, ElvUI, RealUI, GW2UI and EllesmereUI palettes and an Auto option that follows a loaded UI addon. Themes apply instantly.
-- **Changes tab** with collapsible version cards, also summarized in [CHANGELOG.md](CHANGELOG.md).
-- **Auctionator support** is optional; nothing else is required.
+<p align="center">
+  <a href="https://github.com/Co2Noss/Ironward"><img src="https://img.shields.io/github/stars/Co2Noss/Ironward?style=for-the-badge&label=GitHub%20Stars%20%E2%AD%90&logo=github&color=yellow" alt="GitHub Stars"></a>
+  <a href="https://www.curseforge.com/wow/addons/ironward"><img src="https://cf.way2muchnoise.eu/full_1854308_Downloads.svg?badge_style=for_the_badge" alt="CurseForge Downloads"></a>
+  <a href="https://github.com/Co2Noss/Ironward/releases"><img src="https://img.shields.io/badge/version-1.2.5-2ecf6a?style=for-the-badge" alt="Version 1.2.5"></a>
+  <a href="https://discord.gg/wyGwzUSb6k"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join Discord"></a>
+</p>
+
+## What's new in 1.2.5
+
+- **No awards without a lock:** unlocked / “decide later” characters do not earn ladder or milestone achievements.
+- **Provisional cleanup:** logging an unlocked alt clears false ladder backfill and revokes those awards for that character.
+- **Level milestones after lock only:** locking Iron Man on a level-90 alt will not instantly grant the full ladder.
+
+## Download
+
+[![CurseForge](https://img.shields.io/badge/CurseForge-FF784D?style=for-the-badge&logo=curseforge&logoColor=white)](https://www.curseforge.com/wow/addons/ironward)
+[![GitHub](https://img.shields.io/badge/GitHub-121013?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Co2Noss/Ironward)
+[![GitHub Release](https://img.shields.io/badge/GitHub%20Release-121013?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Co2Noss/Ironward/releases)
+
+Install from CurseForge, from the GitHub release, or copy this repository root into `World of Warcraft/_retail_/Interface/AddOns/Ironward` so `Ironward.toc` sits in that folder.
+
+Features, rulesets, themes, and commands: **[co2noss.github.io/Ironward](https://co2noss.github.io/Ironward/)**.
+
+## Community
+
+[![Issues](https://img.shields.io/badge/GitHub%20Issues-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Co2Noss/Ironward/issues)
+[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/wyGwzUSb6k)
+
+Reproducible bugs go to [GitHub issues](https://github.com/Co2Noss/Ironward/issues). You can also join the [Discord server](https://discord.gg/wyGwzUSb6k) for support and feedback.
+
+## Donate
+
+[![PayPal](https://img.shields.io/badge/PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white)](http://paypal.me/Co2Noss)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-F16061?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/co2noss)
+[![GitHub Sponsors](https://img.shields.io/badge/GitHub%20Sponsors-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/Co2Noss)
+
+Ironward watches your challenge run so you can focus on playing it.
+
+## AI
+
+Ironward was made with AI. Pull requests on GitHub can use AI too. You own what you send. It still has to be your work, or work you have the right to send, and the license still applies. Every pull request is checked strictly before it is merged.
 
 ## Requirements
 
-- World of Warcraft Retail, Interface `120107` and `120200`.
-- No required libraries. Auctionator is an optional dependency for auction price hints.
-
-## Installation
-
-### CurseForge
-
-Install from [CurseForge](https://www.curseforge.com/wow/addons/ironward), or download the [latest release](https://github.com/Co2Noss/Ironward/releases/latest) from this repository.
-
-### Manual
-
-1. Download the [latest release zip](https://github.com/Co2Noss/Ironward/releases/latest).
-2. Extract it so the addon lives at `World of Warcraft\_retail_\Interface\AddOns\Ironward\`.
-3. The folder must contain `Ironward.toc` directly. Restart the client or type `/reload`.
+World of Warcraft Retail, Interface `120107` and `120200`. No required libraries. Auctionator is optional for auction price hints.
 
 ## Quick start
 
-1. On first login with a new character, pick a challenge and click **Lock challenge**. That ruleset stays fixed for the character.
+1. On first login with a new character, pick a challenge and click **Lock challenge**.
 2. Type `/iw` (or `/ironward`) to open the hub.
-3. Play normally. Ironward scans equipment, buffs, and activities and warns you about violations.
-4. From **level 10**, register on [wowchallenges.com](https://wowchallenges.com/) so your character appears on the community leaderboard (Overview → **WoW Challenges** copies the link).
-5. Use **Gear Upgrades** to see what each slot needs and **Achievements** to follow the run.
-6. If the window ends up off screen, `/iw reset` restores its position and scale.
-
-Rulesets are locked per character after confirm. Custom still lets you tweak its switches; you cannot switch to a different preset on that character. Ladder credit starts at the level the ruleset was first played.
+3. Play normally. Ironward scans equipment, buffs, and activities.
+4. From **level 10**, register on [wowchallenges.com](https://wowchallenges.com/) (Overview → **WoW Challenges**).
+5. Use **Gear Upgrades** and **Achievements** to follow the run.
+6. If a window ends up off screen, `/iw reset` restores position and scale.
 
 ## Rulesets
 
 | Ruleset | Gear | Allowed | Blocked |
 | --- | --- | --- | --- |
-| **Iron Man** | White and grey only; no enchants | Solo questing; War Mode | Groups, dungeons, raids, delves, BGs/arenas, professions, food buffs, potions/flasks |
-| **Iron Team** | White and grey only; no enchants | Party of 2–5, dungeons, team buffs; War Mode | Raids, delves, BGs/arenas, professions, food buffs, potions/flasks |
-| **Green Man** | Green or lower; no gems or enchants; ≥1 green by 20 | Solo questing; War Mode | Groups, dungeons, raids, delves, BGs/arenas, professions, food buffs, potions/flasks |
-| **Green Team** | Green or lower; no enchants | Party of 2–5, dungeons, team buffs; War Mode | Raids, delves, BGs/arenas, professions, food buffs, potions/flasks |
-| **Tin Man** | White and grey only; no enchants | Deaths, food buffs, healing/mana potions, healthstones; War Mode | Groups, dungeons, raids, delves, BGs/arenas, professions, elixirs/flasks |
-| **Pacifist** | White and grey only; no enchants | Professions; War Mode | Killing blows, groups, dungeons, raids, delves, BGs/arenas, food buffs, potions/flasks |
-| **Working Man** | White and grey only; no enchants | All professions (≥1 by level 21); War Mode | Groups, dungeons, raids, delves, BGs/arenas, food buffs, potions/flasks |
-| **Bloodthirsty** | Green or lower; no enchants | Minimal quests (wowchallenges allowlist); War Mode | Groups, dungeons, raids, delves, BGs/arenas, professions, food buffs, potions/flasks |
-| **Blood Team** | White and grey only; no enchants | Party of 2–5, dungeons, minimal quests; War Mode | Raids, delves, BGs/arenas, professions, food buffs, potions/flasks |
-| **Custom** | Configurable quality cap | Configurable activities | Configurable activities |
+| **Iron Man** | White/grey; no enchants | Solo questing; War Mode | Groups, dungeons, raids, delves, BGs, professions, food, potions |
+| **Iron Team** | White/grey; no enchants | Party 2–5, dungeons; War Mode | Raids, delves, BGs, professions, food, potions |
+| **Green Man** | Green or lower; ≥1 green by 20 | Solo questing; War Mode | Groups, dungeons, raids, delves, BGs, professions, food, potions |
+| **Green Team** | Green or lower | Party 2–5, dungeons; War Mode | Raids, delves, BGs, professions, food, potions |
+| **Tin Man** | White/grey | Deaths, food, pots, healthstones; War Mode | Groups, dungeons, raids, delves, BGs, professions, flasks |
+| **Pacifist** | White/grey | Professions; War Mode | Killing blows, groups, dungeons, raids, delves, BGs, food, potions |
+| **Working Man** | White/grey | All professions (≥1 by 21); War Mode | Groups, dungeons, raids, delves, BGs, food, potions |
+| **Bloodthirsty** | Green or lower | Minimal quests; War Mode | Groups, dungeons, raids, delves, BGs, professions, food, potions |
+| **Blood Team** | White/grey | Party 2–5, dungeons, minimal quests; War Mode | Raids, delves, BGs, professions, food, potions |
+| **Custom** | Configurable | Configurable | Configurable |
 
-Presets follow [wowchallenges.com](https://wowchallenges.com/) (including [Iron Team](https://wowchallenges.com/challangeinfo/iron-team/), [Green Team](https://wowchallenges.com/challangeinfo/green-team/), and [Blood Team](https://wowchallenges.com/challangeinfo/blood-team/)). Team healthstones are allowed while a Warlock is in the party. The Rules & Settings tab explains the active preset and lets Custom set its own quality cap and permissions.
-
-## Achievements
-
-Achievement records are account-wide (`IronwardDB.achievements`), so alts on different realms and rulesets contribute to the same list. The ruleset and its ladder credit stay on the character (`IronwardCharDB`).
-
-- Each wowchallenges preset (solo and team) has level milestones at 10, 20, 30, 40, 50, 60, 70, 80, and 90, worth 5 to 60 points.
-- A ladder tier counts only when the character crosses that level while the ruleset is active. Reaching 90 on one ruleset and then switching does not award the other rulesets' ladders.
-- On the first load after 1.2.0, tiers already reached on the character's current ruleset are credited once.
-- The remaining achievements cover close calls, no-death runs, gold, professions, and other milestones. Four old generic level milestones live in the **Legacy** category.
-- **Rescan** re-checks the current character; **Reset all** clears the account's earned history and re-awards anything the current character still qualifies for.
-
-## UI themes
-
-Ironward uses the standard Blizzard Dragonflight look by default: the hub and its panels are drawn with Blizzard's own frame art (the metal window border, rock background, top highlight and recessed content panels used by the Blizzard panel templates), and the status dashboard and achievement toast use the native tooltip chrome. Inset panels use the thin left and right inset edge atlases from Blizzard's panel layout.
-
-**Rules & Settings → UI theme** chooses another palette: Ironward (emerald), ElvUI, RealUI, GW2UI or EllesmereUI (warm near-black with a teal accent). Those presets use painted backdrops instead, so they stay flat and close to their host UI. **Auto** matches whichever of those UI addons is loaded. The setting is account-wide and the open hub, status dashboard, banner and toast restyle immediately; no `/reload` is needed.
-
-## Characters dashboard
-
-The **Characters** tab records every character that has logged in with Ironward loaded. It shows the current character first, then the rest by level, with class colour, level and cap, rested XP, ruleset, and last seen. Level and rested XP are snapshots from each character's last session, so an alt's rested bar updates the next time you log into it. Characters only appear after logging in with this version.
-
-## Saved variables
-
-| Variable | Scope | Contents |
-| --- | --- | --- |
-| `IronwardDB` | Account | Settings, window position, earned achievements, character records, changelog seen |
-| `IronwardCharDB` | Per character | Ruleset, custom rules, ladder credit, log, wishlist, stats, flags, HUD position |
+Presets follow [wowchallenges.com](https://wowchallenges.com/). Team healthstones are allowed while a Warlock is in the party.
 
 ## Commands
 
 | Command | Action |
 | --- | --- |
 | `/iw` or `/ironward` | Open or close the hub |
-| `/iw reset` | Restore the hub's position and scale |
-
-Everything else is a toggle in the hub.
+| `/iw reset` | Restore hub position and scale |
 
 ## Repository layout
 
-This repo root **is** the addon folder (`Interface\AddOns\Ironward`). Only the **Addon** block is loaded by WoW and packaged for CurseForge.
+This repo root **is** the addon folder (`Interface\AddOns\Ironward`). Only the addon block is packaged for CurseForge.
 
 ```
 # --- Addon (ships) ---
-Ironward.toc              Manifest + Lua load order
-Lua/                      All addon source
-Media/                    Logos, brand art, achievement icons
+Ironward.toc
+Lua/
+Media/
 
-# --- Repo only (not loaded by WoW) ---
-README.md                 GitHub readme
-CHANGELOG.md              Release notes (also mirrored in-game)
-docs/curseforge.md        CurseForge project description
-tools/                    Icon rebuild scripts
-.github/workflows/        Package + release automation
-```
-
-See [`tools/README.md`](tools/README.md) for the icon helpers.
-
-## Development
-
-There is no build step: the Lua files are loaded directly from `Ironward.toc`. For live testing, keep this repository checked out at `Interface\AddOns\Ironward` (a directory junction works too) and use `/reload` after edits.
-
-Before committing, make sure every file parses with Lua 5.1/LuaJIT:
-
-```sh
-for f in Lua/*.lua; do luajit -e "assert(loadfile('$f'))" || exit 1; done
+# --- Repo only ---
+README.md
+CHANGELOG.md
+docs/curseforge.md
+site/                     GitHub Pages site
+.github/workflows/
+tools/
 ```
 
 ## Releasing
@@ -138,7 +119,7 @@ Releases are automated by [`.github/workflows/release.yml`](.github/workflows/re
 
 1. Bump the version in `Ironward.toc`, `Lua/Core.lua`, `Lua/Changelog.lua`, and `CHANGELOG.md`.
 2. Commit and push `main`.
-3. Tag and push the tag, using the version from the TOC:
+3. Tag and push:
 
    ```sh
    version="$(sed -n 's/^## Version: *//p' Ironward.toc | tr -d '\r')"
@@ -146,24 +127,10 @@ Releases are automated by [`.github/workflows/release.yml`](.github/workflows/re
    git push origin main --tags
    ```
 
-The workflow:
+After CurseForge picks up the file, confirm **Main File** in the author dashboard and paste [`docs/curseforge.md`](docs/curseforge.md) into the project description if needed.
 
-- checks that the tag matches `## Version:` in `Ironward.toc`;
-- packages `Ironward/` with the TOC, `Lua/`, and `Media/`;
-- uploads the zip to the CurseForge project named by `## X-Curse-Project-ID` using the `CF_API_KEY` repository secret, tagged with every Interface version in the TOC that CurseForge recognizes;
-- creates a GitHub release with the zip attached and the matching changelog section.
-
-Every publication run must be a tag: the workflow refuses to upload or create a release from a branch. Run the workflow manually on `main` for a package-only dry run. To retry a CurseForge upload, dispatch the workflow against the release tag; the API does not deduplicate files, so delete a duplicate in the author dashboard if an earlier attempt actually succeeded. The CurseForge token is an author API token and is never stored in the repository.
-
-The upload API cannot change the project's Main File or description, so finish each release in the CurseForge author dashboard:
-
-1. Confirm the new file is the project's **Main File**; CurseForge promotes the newest approved release automatically.
-2. Paste [`docs/curseforge.md`](docs/curseforge.md) into the project **Description** with the dashboard's **Markdown** editor selected.
-
-The description includes the Discord invite for support and feedback.
+The site deploys from `site/` via [`.github/workflows/pages.yml`](.github/workflows/pages.yml) on pushes to `main`.
 
 ## Support & feedback
 
-Need help with a run, found a bug, or want to suggest a change? Join the [Ironward Discord](https://discord.gg/wyGwzUSb6k) for support and feedback.
-
-You can also open an issue on [GitHub](https://github.com/Co2Noss/Ironward). When reporting an addon error, enable `/console scriptErrors 1`, reproduce it, and include the full error and your Interface version.
+Join the [Ironward Discord](https://discord.gg/wyGwzUSb6k), or open an issue on [GitHub](https://github.com/Co2Noss/Ironward/issues). When reporting an addon error, enable `/console scriptErrors 1`, reproduce it, and include the full error and your Interface version.

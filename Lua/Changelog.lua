@@ -27,6 +27,15 @@ Changelog.sections = {
 
 Changelog.entries = {
 	{
+		version = "1.2.5",
+		date = "2026-12-06",
+		title = "No achievements without a locked challenge",
+		notes = {
+			{ kind = "hotfix", text = "Logging into a character without a locked challenge no longer awards ladder or milestone achievements. Unlocked alts also clear provisional backfill and revoke those false awards for that character." },
+			{ kind = "hotfix", text = "Level milestones only count tiers crossed after the challenge is locked. Locking Iron Man on a level-90 alt will not instantly grant the full ladder." },
+		},
+	},
+	{
 		version = "1.2.4",
 		date = "2026-12-06",
 		title = "wowchallenges rules and team presets",

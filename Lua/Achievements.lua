@@ -36,11 +36,11 @@ Def({
 	points = 10,
 	progress = LevelProgress(10),
 	eligible = function()
-		return IW:ProfileKey() == "ironman"
+		return IW:IsProfileLocked() and IW:ProfileKey() == "ironman"
 	end,
 	check = function()
 		local stats = IW.charDB.stats
-		return (stats.level or 0) >= 10 and (stats.warnings or 0) == 0
+		return IW.Achievements:ReachedWhileChallenging(10) and (stats.warnings or 0) == 0
 	end,
 })
 
@@ -55,7 +55,7 @@ Def({
 		return flags and flags.emeraldBefore20 and 1 or 0, 1
 	end,
 	eligible = function()
-		return IW:ProfileKey() == "greenman"
+		return IW:IsProfileLocked() and IW:ProfileKey() == "greenman"
 	end,
 	check = function()
 		return IW.charDB.flags and IW.charDB.flags.emeraldBefore20 == true
@@ -70,10 +70,10 @@ Def({
 	points = 20,
 	progress = LevelProgress(40),
 	eligible = function()
-		return IW:ProfileKey() == "greenman"
+		return IW:IsProfileLocked() and IW:ProfileKey() == "greenman"
 	end,
 	check = function()
-		return (IW.charDB.stats.level or 0) >= 40 and (IW.state.greenCount or 0) <= 3
+		return IW.Achievements:ReachedWhileChallenging(40) and (IW.state.greenCount or 0) <= 3
 	end,
 })
 
@@ -85,12 +85,15 @@ Def({
 	points = 30,
 	progress = LevelProgress(50),
 	eligible = function()
+		if not IW:IsProfileLocked() then
+			return false
+		end
 		local profile = IW:ProfileKey()
 		return profile == "ironman" or profile == "tinman"
 	end,
 	check = function()
 		local stats = IW.charDB.stats
-		return (stats.level or 0) >= 50 and (IW.state.illegalCount or 0) == 0 and (stats.deaths or 0) == 0
+		return IW.Achievements:ReachedWhileChallenging(50) and (IW.state.illegalCount or 0) == 0 and (stats.deaths or 0) == 0
 	end,
 })
 
@@ -107,6 +110,9 @@ Def({
 		end
 		return 0, 1
 	end,
+	eligible = function()
+		return IW:IsProfileLocked()
+	end,
 	check = function()
 		local flags = IW.charDB.flags or {}
 		return flags.closeCallSurvived and not IW.state.usedPotion
@@ -120,9 +126,12 @@ Def({
 	description = "Reach level 30 with 0 deaths and 0 rule warnings.",
 	points = 25,
 	progress = LevelProgress(30),
+	eligible = function()
+		return IW:IsProfileLocked()
+	end,
 	check = function()
 		local stats = IW.charDB.stats
-		return (stats.level or 0) >= 30 and (stats.deaths or 0) == 0 and (stats.warnings or 0) == 0
+		return IW.Achievements:ReachedWhileChallenging(30) and (stats.deaths or 0) == 0 and (stats.warnings or 0) == 0
 	end,
 })
 
@@ -135,6 +144,9 @@ Def({
 	progress = function()
 		local flags = IW.charDB and IW.charDB.flags
 		return flags and flags.thrifty and 1 or 0, 1
+	end,
+	eligible = function()
+		return IW:IsProfileLocked()
 	end,
 	check = function()
 		return IW.charDB.flags and IW.charDB.flags.thrifty == true
@@ -149,11 +161,11 @@ Def({
 	points = 15,
 	progress = LevelProgress(20),
 	eligible = function()
-		return IW:ProfileKey() == "ironman"
+		return IW:IsProfileLocked() and IW:ProfileKey() == "ironman"
 	end,
 	check = function()
 		local stats = IW.charDB.stats
-		return (stats.level or 0) >= 20 and (stats.warnings or 0) == 0 and (stats.deaths or 0) == 0
+		return IW.Achievements:ReachedWhileChallenging(20) and (stats.warnings or 0) == 0 and (stats.deaths or 0) == 0
 	end,
 })
 
@@ -167,7 +179,7 @@ Def({
 		return math.min(IW.state.greenCount or 0, 5), 5
 	end,
 	eligible = function()
-		return IW:ProfileKey() == "greenman"
+		return IW:IsProfileLocked() and IW:ProfileKey() == "greenman"
 	end,
 	check = function()
 		return (IW.state.greenCount or 0) >= 5
@@ -182,10 +194,10 @@ Def({
 	points = 20,
 	progress = LevelProgress(30),
 	eligible = function()
-		return IW:ProfileKey() == "tinman"
+		return IW:IsProfileLocked() and IW:ProfileKey() == "tinman"
 	end,
 	check = function()
-		return (IW.charDB.stats.level or 0) >= 30 and (IW.state.illegalCount or 0) == 0
+		return IW.Achievements:ReachedWhileChallenging(30) and (IW.state.illegalCount or 0) == 0
 	end,
 })
 
@@ -197,10 +209,10 @@ Def({
 	points = 25,
 	progress = LevelProgress(30),
 	eligible = function()
-		return IW:ProfileKey() == "pacifist"
+		return IW:IsProfileLocked() and IW:ProfileKey() == "pacifist"
 	end,
 	check = function()
-		return (IW.charDB.stats.level or 0) >= 30 and (IW.charDB.stats.kills or 0) == 0
+		return IW.Achievements:ReachedWhileChallenging(30) and (IW.charDB.stats.kills or 0) == 0
 	end,
 })
 
@@ -214,10 +226,10 @@ Def({
 		return math.min(IW.state.professionCount or 0, 2), 2
 	end,
 	eligible = function()
-		return IW:ProfileKey() == "workingman"
+		return IW:IsProfileLocked() and IW:ProfileKey() == "workingman"
 	end,
 	check = function()
-		return (IW.charDB.stats.level or 0) >= 20 and (IW.state.professionCount or 0) >= 2
+		return IW.Achievements:ReachedWhileChallenging(20) and (IW.state.professionCount or 0) >= 2
 	end,
 })
 
@@ -232,7 +244,7 @@ Def({
 		return math.min(stats and stats.kills or 0, 100), 100
 	end,
 	eligible = function()
-		return IW:ProfileKey() == "bloodthirsty"
+		return IW:IsProfileLocked() and IW:ProfileKey() == "bloodthirsty"
 	end,
 	check = function()
 		local stats = IW.charDB and IW.charDB.stats
@@ -250,10 +262,10 @@ Def({
 	points = 10,
 	progress = LevelProgress(10),
 	eligible = function()
-		return IW:ProfileKey() == "custom"
+		return IW:IsProfileLocked() and IW:ProfileKey() == "custom"
 	end,
 	check = function()
-		return (IW.charDB.stats.level or 0) >= 10
+		return IW.Achievements:ReachedWhileChallenging(10)
 	end,
 })
 
@@ -266,8 +278,11 @@ Def({
 	description = "Reach level 60 on any challenge profile.",
 	points = 35,
 	progress = LevelProgress(60),
+	eligible = function()
+		return IW:IsProfileLocked()
+	end,
 	check = function()
-		return (IW.charDB.stats.level or 0) >= 60
+		return IW.Achievements:ReachedWhileChallenging(60)
 	end,
 })
 
@@ -278,8 +293,11 @@ Def({
 	description = "Reach level 70 on any challenge profile.",
 	points = 40,
 	progress = LevelProgress(70),
+	eligible = function()
+		return IW:IsProfileLocked()
+	end,
 	check = function()
-		return (IW.charDB.stats.level or 0) >= 70
+		return IW.Achievements:ReachedWhileChallenging(70)
 	end,
 })
 
@@ -290,8 +308,11 @@ Def({
 	description = "Reach level 80 on any challenge profile.",
 	points = 45,
 	progress = LevelProgress(80),
+	eligible = function()
+		return IW:IsProfileLocked()
+	end,
 	check = function()
-		return (IW.charDB.stats.level or 0) >= 80
+		return IW.Achievements:ReachedWhileChallenging(80)
 	end,
 })
 
@@ -302,8 +323,11 @@ Def({
 	description = "Reach level 90, the current level cap, on any challenge profile.",
 	points = 60,
 	progress = LevelProgress(90),
+	eligible = function()
+		return IW:IsProfileLocked()
+	end,
 	check = function()
-		return (IW.charDB.stats.level or 0) >= 90
+		return IW.Achievements:ReachedWhileChallenging(90)
 	end,
 })
 
@@ -350,7 +374,7 @@ for _, profile in ipairs(IW.Profiles:All()) do
 					return done, tierPosition
 				end,
 				eligible = function()
-					return IW:ProfileKey() == profileKey
+					return IW:IsProfileLocked() and IW:ProfileKey() == profileKey
 				end,
 				check = function()
 					local credit = IW.charDB and IW.charDB.ladderTiers and IW.charDB.ladderTiers[profileKey]
@@ -393,24 +417,50 @@ function Achievements:EnsureLadderState()
 	end
 end
 
-function Achievements:StartLadder(profileKey)
+function Achievements:StartLadder(profileKey, reset)
 	local charDB = IW.charDB
 	if not profileKey or not charDB then
 		return
 	end
 	self:EnsureLadderState()
-	if not charDB.ladderTiers[profileKey] then
-		-- A newly chosen ruleset starts empty; crossing a tier later counts.
+	-- reset=true on a fresh challenge lock so provisional/backfilled credit
+	-- from an unlocked login cannot instantly complete the ladder.
+	if reset or not charDB.ladderTiers[profileKey] then
 		charDB.ladderTiers[profileKey] = {}
 	end
-	if not charDB.ladderStart[profileKey] then
+	if reset or not charDB.ladderStart[profileKey] then
 		charDB.ladderStart[profileKey] = IW:PlayerLevel()
 	end
 end
 
+-- True when this character crossed `level` while a challenge was locked in.
+-- Locking a level-90 alt must not auto-complete "reach level 10/90" milestones.
+function Achievements:ReachedWhileChallenging(level)
+	if not IW:IsProfileLocked() or not IW.charDB then
+		return false
+	end
+	level = tonumber(level) or 0
+	local profile = IW:ProfileKey()
+	local credit = IW.charDB.ladderTiers and IW.charDB.ladderTiers[profile]
+	if credit and credit[level] == true then
+		return true
+	end
+	local start = IW.charDB.ladderStart and tonumber(IW.charDB.ladderStart[profile])
+	local current = tonumber(IW.charDB.stats and IW.charDB.stats.level) or IW:PlayerLevel() or 0
+	return type(start) == "number" and start < level and current >= level
+end
+
 function Achievements:RecordLevel(level)
 	local charDB = IW.charDB
-	if not charDB then
+	-- No challenge lock = spectator character. Do not credit ladder tiers.
+	if not charDB or not IW:IsProfileLocked() then
+		if charDB then
+			self:EnsureLadderState()
+			level = tonumber(level) or IW:PlayerLevel()
+			if type(charDB.ladderLastLevel) ~= "number" or level > charDB.ladderLastLevel then
+				charDB.ladderLastLevel = level
+			end
+		end
 		return
 	end
 	self:EnsureLadderState()
@@ -429,6 +479,41 @@ function Achievements:RecordLevel(level)
 	end
 end
 
+-- Drop provisional ladder credit and achievements granted before a challenge
+-- was locked (e.g. logging a level-90 main with the default Iron Man profile).
+function Achievements:RepairUnlockedCharacter()
+	if not IW.db or not IW.charDB or IW:IsProfileLocked() then
+		return
+	end
+	self:EnsureLadderState()
+	local profile = IW.charDB.profile or "ironman"
+	IW.charDB.ladderTiers[profile] = nil
+	IW.charDB.ladderStart[profile] = nil
+	local me = (UnitName and UnitName("player")) or nil
+	local realm = (GetRealmName and GetRealmName()) or nil
+	if not me or not IW.db.achievements then
+		return
+	end
+	local openLevel = {
+		tempered_at_sixty = true,
+		seventy_strong = true,
+		eighty_unbroken = true,
+		ironward_legend = true,
+		untouched = true,
+	}
+	for id, record in pairs(IW.db.achievements) do
+		if type(record) == "table"
+			and record.character == me
+			and (not record.realm or not realm or record.realm == realm)
+		then
+			local ladder = type(id) == "string" and id:match("^ladder_")
+			if ladder or openLevel[id] or record.profile == profile then
+				IW.db.achievements[id] = nil
+			end
+		end
+	end
+end
+
 function Achievements:Migrate()
 	if not IW.db or not IW.charDB then
 		return
@@ -443,10 +528,15 @@ function Achievements:Migrate()
 		IW.charDB.achievements = nil
 	end
 	self:EnsureLadderState()
+	-- Unlocked / "decide later" characters must not receive ladder backfill.
+	if not IW:IsProfileLocked() then
+		self:RepairUnlockedCharacter()
+		return
+	end
 	local profile = IW.charDB.profile or "ironman"
 	if not IW.charDB.ladderTiers[profile] then
-		-- First run after this version: credit tiers already reached on the
-		-- login ruleset. Rulesets selected later start empty instead.
+		-- Existing locked challenge characters keep credit for tiers already
+		-- reached. Fresh locks use StartLadder (empty) instead.
 		IW.charDB.ladderTiers[profile] = self:CreditedTiers(IW:PlayerLevel())
 	end
 	if not IW.charDB.ladderStart[profile] then
@@ -605,6 +695,11 @@ end
 
 function Achievements:Update()
 	if self.updating or not IW.charDB or not IW.db then
+		return
+	end
+	-- No awards until this character locks a challenge. Logging a high-level
+	-- non-challenge alt must not dump the ladder into account achievements.
+	if not IW:IsProfileLocked() then
 		return
 	end
 	self.updating = true
