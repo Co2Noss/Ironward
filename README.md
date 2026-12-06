@@ -108,6 +108,7 @@ Lua/Upgrades.lua          Upgrade and wishlist logic
 Lua/Changelog.lua         In-game version history
 Lua/UI.lua                Hub, tabs, HUD, minimap button, banners
 Media/                    Branding and ruleset badges
+curseforge.md             CurseForge project description
 CHANGELOG.md              Repository changelog
 .github/workflows/        Packaging and release automation
 ```
@@ -130,10 +131,11 @@ Releases are automated by [`.github/workflows/release.yml`](.github/workflows/re
 
 1. Bump the version in `Ironward.toc`, `Lua/Core.lua`, `Lua/Changelog.lua`, and `CHANGELOG.md`.
 2. Commit and push `main`.
-3. Tag and push the tag:
+3. Tag and push the tag, using the version from the TOC:
 
    ```sh
-   git tag -a v1.2.1 -m "Ironward 1.2.1"
+   version="$(sed -n 's/^## Version: *//p' Ironward.toc | tr -d '\r')"
+   git tag -a "v$version" -m "Ironward $version"
    git push origin main --tags
    ```
 
@@ -141,7 +143,7 @@ The workflow:
 
 - checks that the tag matches `## Version:` in `Ironward.toc`;
 - packages `Ironward/` with the TOC, `Lua/`, and `Media/`;
-- uploads the zip to CurseForge project `1854308` using the `CF_API_KEY` repository secret, tagged with every Interface version in the TOC that CurseForge recognizes;
+- uploads the zip to the CurseForge project named by `## X-Curse-Project-ID` using the `CF_API_KEY` repository secret, tagged with every Interface version in the TOC that CurseForge recognizes;
 - creates a GitHub release with the zip attached and the matching changelog section.
 
 Every publication run must be a tag: the workflow refuses to upload or create a release from a branch. Run the workflow manually on `main` for a package-only dry run. To retry a CurseForge upload, dispatch the workflow against the release tag; the API does not deduplicate files, so delete a duplicate in the author dashboard if an earlier attempt actually succeeded. The CurseForge token is an author API token and is never stored in the repository.
