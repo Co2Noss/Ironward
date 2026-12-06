@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ironward — Challenge guard for WoW Retail</title>
 <meta name="description" content="Ironward watches your challenge run on World of Warcraft Retail: rulesets, gear, consumables, achievements, and a full control hub. Built for the wowchallenges.com community.">
-<link rel="icon" href="assets/logo.png">
+<link rel="icon" href="assets/favicon.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Fira+Sans:wght@400;600&family=Montserrat:wght@400;600&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
@@ -30,7 +30,7 @@
 <header class="nav">
   <div class="nav-inner">
     <a class="brand" href="#top">
-      <img src="assets/logo.png" alt="" width="34" height="34">
+      <img src="assets/favicon.png" alt="" width="34" height="34">
       <span>Ironward</span>
     </a>
     <nav class="nav-links">
@@ -99,8 +99,8 @@
           <li>Gear upgrades with Chromie / War Within / Midnight vendor packs</li>
         </ul>
       </div>
-      <figure class="strip-shot">
-        <img src="assets/feat-legend.png" alt="Ironward Legend achievement badge" width="256" height="256">
+      <figure class="strip-shot strip-shot-badge">
+        <img src="assets/feat-legend.png" alt="Ironward Legend achievement badge" width="220" height="220">
         <figcaption>Custom milestone art</figcaption>
       </figure>
     </div>
@@ -189,30 +189,30 @@
       <p class="eyebrow">In game</p>
       <h2>Milestone art that earns a toast</h2>
       <p class="muted" style="max-width: 62ch; margin-bottom: 1.5rem;">Achievement badges ship as TGA with transparent plates. Ladder tiers reuse the ruleset badge.</p>
-      <div class="gallery">
-        <figure>
+      <div class="gallery gallery-badges">
+        <figure class="shot">
           <button type="button" class="shot-btn" data-src="assets/feat-iron.png" data-alt="First Steps in Iron badge">
-            <img src="assets/feat-iron.png" alt="First Steps in Iron badge" width="220" height="220">
+            <img src="assets/feat-iron.png" alt="First Steps in Iron badge" width="320" height="320">
           </button>
-          <figcaption>First Steps in Iron</figcaption>
+          <figcaption><strong>First Steps in Iron</strong></figcaption>
         </figure>
-        <figure>
+        <figure class="shot">
           <button type="button" class="shot-btn" data-src="assets/feat-green.png" data-alt="Touch of Emerald badge">
-            <img src="assets/feat-green.png" alt="Touch of Emerald badge" width="220" height="220">
+            <img src="assets/feat-green.png" alt="Touch of Emerald badge" width="320" height="320">
           </button>
-          <figcaption>Touch of Emerald</figcaption>
+          <figcaption><strong>Touch of Emerald</strong></figcaption>
         </figure>
-        <figure>
-          <button type="button" class="shot-btn" data-src="assets/feat-gear.png" data-alt="Thrifty Survivor badge">
-            <img src="assets/feat-gear.png" alt="Thrifty Survivor badge" width="220" height="220">
+        <figure class="shot">
+          <button type="button" class="shot-btn" data-src="assets/feat-thrifty.png" data-alt="Thrifty Survivor badge">
+            <img src="assets/feat-thrifty.png" alt="Thrifty Survivor badge" width="320" height="320">
           </button>
-          <figcaption>Thrifty Survivor</figcaption>
+          <figcaption><strong>Thrifty Survivor</strong></figcaption>
         </figure>
-        <figure>
+        <figure class="shot">
           <button type="button" class="shot-btn" data-src="assets/feat-legend.png" data-alt="Ironward Legend badge">
-            <img src="assets/feat-legend.png" alt="Ironward Legend badge" width="220" height="220">
+            <img src="assets/feat-legend.png" alt="Ironward Legend badge" width="320" height="320">
           </button>
-          <figcaption>Ironward Legend</figcaption>
+          <figcaption><strong>Ironward Legend</strong></figcaption>
         </figure>
       </div>
       <p class="muted" style="margin-top: 1rem;">Click a badge to see it full size.</p>
@@ -295,20 +295,39 @@
 </main>
 
 <footer class="footer">
-  <div class="wrap footer-inner">
-    <div class="footer-brand">
-      <img src="assets/logo.png" alt="" width="40" height="40">
+  <div class="wrap">
+    <div class="footer-grid">
       <div>
-        <strong>Ironward</strong>
-        <p class="muted">Challenge guard for WoW Retail · by Co2Noss</p>
+        <a class="brand" href="#top">
+          <img src="assets/favicon.png" alt="" width="34" height="34">
+          <span>Ironward</span>
+        </a>
+        <p class="small muted">Challenge guard for WoW Retail. Built for the wowchallenges.com community — not a sponsor or affiliate.</p>
+      </div>
+      <div>
+        <h4>Product</h4>
+        <ul>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#rulesets">Rulesets</a></li>
+          <li><a href="#themes">Themes</a></li>
+          <li><a href="#commands">Commands</a></li>
+          <li><a href="#install">Install</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Links</h4>
+        <ul>
+          <li><a href="https://www.curseforge.com/wow/addons/ironward" target="_blank" rel="noopener">CurseForge</a></li>
+          <li><a href="https://github.com/Co2Noss/Ironward" target="_blank" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/Co2Noss/Ironward/releases" target="_blank" rel="noopener">Releases</a></li>
+          <li><a href="https://discord.gg/wyGwzUSb6k" target="_blank" rel="noopener">Discord</a></li>
+          <li><a href="https://wowchallenges.com/" target="_blank" rel="noopener">wowchallenges.com</a></li>
+        </ul>
       </div>
     </div>
-    <div class="footer-links">
-      <a href="https://github.com/Co2Noss/Ironward" target="_blank" rel="noopener">GitHub</a>
-      <a href="https://www.curseforge.com/wow/addons/ironward" target="_blank" rel="noopener">CurseForge</a>
-      <a href="https://discord.gg/wyGwzUSb6k" target="_blank" rel="noopener">Discord</a>
-      <a href="https://wowchallenges.com/" target="_blank" rel="noopener">wowchallenges.com</a>
-      <a href="https://github.com/Co2Noss/Ironward/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>
+    <div class="footer-base">
+      <p>© Co2Noss · Ironward</p>
+      <p><a href="https://github.com/Co2Noss/Ironward/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a></p>
     </div>
   </div>
 </footer>

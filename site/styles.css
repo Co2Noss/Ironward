@@ -325,8 +325,13 @@ pre code { background: none; border: 0; padding: 0; color: var(--muted); white-s
 }
 .hero-art .logo {
   position: relative;
-  width: min(320px, 70%);
+  width: min(360px, 78%);
+  image-rendering: -webkit-optimize-contrast;
   animation: well-glow-hero 3.6s ease-in-out infinite;
+}
+.brand img {
+  border-radius: 8px;
+  image-rendering: -webkit-optimize-contrast;
 }
 
 @keyframes well-glow {
@@ -375,6 +380,12 @@ pre code { background: none; border: 0; padding: 0; color: var(--muted); white-s
   width: 78px;
   margin: 0 auto;
   box-shadow: 0 18px 40px -18px #000;
+}
+.strip-shot-badge img {
+  width: min(220px, 55vw);
+  border-radius: 16px;
+  background: #0a0d10;
+  image-rendering: -webkit-optimize-contrast;
 }
 .strip-shot figcaption { font-size: 0.78rem; color: var(--muted); margin-top: 10px; }
 
@@ -459,8 +470,26 @@ pre code { background: none; border: 0; padding: 0; color: var(--muted); white-s
   box-shadow: 0 18px 50px -20px rgba(99, 226, 211, 0.45);
 }
 .shot-btn img { width: 100%; }
+.gallery-badges {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+.gallery-badges .shot-btn {
+  border-radius: 16px;
+  background: #0a0d10;
+  overflow: hidden;
+}
+.gallery-badges .shot-btn img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  image-rendering: -webkit-optimize-contrast;
+}
 .shot figcaption { font-size: 0.88rem; color: var(--muted); margin-top: 10px; }
 .shot figcaption strong { color: var(--text); font-weight: 600; }
+@media (max-width: 900px) {
+  .gallery-badges { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 .theme-grid {
   display: grid;
