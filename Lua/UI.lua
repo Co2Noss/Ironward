@@ -459,6 +459,7 @@ function UI:Create()
 		"BuildTabs",
 		"BuildOverview",
 		"BuildGear",
+		"BuildJourney",
 		"BuildAchievements",
 		"BuildCharacters",
 		"BuildChanges",
@@ -490,21 +491,23 @@ end
 
 function UI:BuildTabs()
 	local definitions = {
-		{ "overview", "Overview & Log" },
-		{ "gear", "Gear Upgrades" },
+		{ "overview", "Overview" },
+		{ "gear", "Gear" },
+		{ "journey", "Journey" },
 		{ "achievements", "Achievements" },
 		{ "characters", "Characters" },
 		{ "changes", "Changes" },
-		{ "settings", "Rules & Settings" },
+		{ "settings", "Settings" },
 	}
 	self.tabs = {}
 	self.tabButtons = {}
+	local tabWidth, tabStep = 128, 134
 	for index, definition in ipairs(definitions) do
 		local key, label = definition[1], definition[2]
-		local button = MakeTabButton(self.frame, label, 150, 28, function()
+		local button = MakeTabButton(self.frame, label, tabWidth, 28, function()
 			UI:SelectTab(key)
 		end)
-		button:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 22 + ((index - 1) * 156), -86)
+		button:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 18 + ((index - 1) * tabStep), -86)
 		self.tabButtons[key] = button
 		local content = CreateFrame("Frame", nil, self.frame)
 		content:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 20, -126)
@@ -1183,6 +1186,214 @@ function UI:RefreshHistory()
 	self.historyContent:SetHeight(math.max(1, #entries * 44))
 end
 
+function UI:BuildJourney()
+	local tab = self.tabs.journey
+	local summary = MakePanel(tab, 0, 0, 640, 168)
+	MakePanelTitle(summary, "YOUR STORY SO FAR")
+	self.journeySummary = MakeFont(summary, "GameFontHighlightSmall", "")
+	self.journeySummary:SetPoint("TOPLEFT", 16, -38)
+	self.journeySummary:SetWidth(600)
+	self.journeySummary:SetSpacing(3)
+	self.journeyPath = MakeFont(summary, "GameFontDisableSmall", "")
+	self.journeyPath:SetPoint("TOPLEFT", 16, -96)
+	self.journeyPath:SetWidth(600)
+	self.journeyPath:SetWordWrap(true)
+	self.journeyHint = MakeFont(summary, "GameFontDisableSmall", "Records lock, zones, and levels for the Spotlight interview.")
+	self.journeyHint:SetPoint("BOTTOMLEFT", 16, 12)
+	self.journeyHint:SetWidth(600)
+
+	local actions = MakePanel(tab, 656, 0, 284, 168)
+	MakePanelTitle(actions, "SPOTLIGHT EXPORT")
+	local exportJson = MakeAccentButton(actions, "Copy journey JSON", 240, 28, function()
+		IW:RequestPlayedTime()
+		IW:After(0.35, function()
+			UI:ShowJourneyExport("Journey JSON", "Select all, Ctrl+C, then paste at co2noss.github.io/Ironward/#story", IW:EncodeJourneyExport())
+		end)
+	end)
+	exportJson:SetPoint("TOPLEFT", 16, -48)
+	local exportStory = MakeSmallButton(actions, "Copy story draft", 240, 28, function()
+		IW:RequestPlayedTime()
+		IW:After(0.35, function()
+			UI:ShowJourneyExport("Spotlight draft", "Same interview questions as the site. Fill the [brackets] before posting.", IW:BuildJourneyStoryDraft())
+		end)
+	end)
+	exportStory:SetPoint("TOPLEFT", 16, -88)
+	local siteHint = MakeFont(actions, "GameFontDisableSmall", "Matches the wowchallenges spotlight interview format.")
+	siteHint:SetPoint("TOPLEFT", 16, -128)
+	siteHint:SetWidth(250)
+	siteHint:SetWordWrap(true)
+
+	local timeline = MakePanel(tab, 0, -184, 940, 362)
+	self.journeyPanelTitle = MakePanelTitle(timeline, "TIMELINE")
+	self.journeyScroll, self.journeyContent = CreateScroll(timeline, 14, -36, 912, 308)
+	self.journeyText = MakeFont(self.journeyContent, "GameFontHighlightSmall", "")
+	self.journeyText:SetPoint("TOPLEFT", 0, 0)
+	self.journeyText:SetWidth(860)
+	self.journeyText:SetWordWrap(true)
+	self.journeyText:SetSpacing(2)
+end
+
+function UI:ShowJourneyExport(title, note, body)
+	local frame = self.journeyExport
+	if not frame then
+		frame = CreateFrame("Frame", "IronwardJourneyExport", UIParent, "BackdropTemplate")
+		frame:SetSize(640, 420)
+		frame:SetPoint("CENTER")
+		frame:SetFrameStrata("FULLSCREEN_DIALOG")
+		frame:SetFrameLevel(320)
+		frame:EnableMouse(true)
+		frame:SetMovable(true)
+		frame:RegisterForDrag("LeftButton")
+		frame:SetScript("OnDragStart", frame.StartMoving)
+		frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+		AddBackdrop(frame, false, "dialog", "panelBg", "panelBorder")
+		frame.title = MakeFont(frame, "GameFontNormal", "Export")
+		frame.title:SetPoint("TOPLEFT", 16, -14)
+		frame.title:SetTextColor(T("title"))
+		frame.note = MakeFont(frame, "GameFontDisableSmall", "")
+		frame.note:SetPoint("TOPLEFT", 16, -36)
+		frame.note:SetWidth(600)
+		frame.note:SetWordWrap(true)
+		local scroll = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
+		scroll:SetPoint("TOPLEFT", 16, -70)
+		scroll:SetPoint("BOTTOMRIGHT", -36, 52)
+		local edit = CreateFrame("EditBox", nil, scroll)
+		edit:SetMultiLine(true)
+		edit:SetFontObject("GameFontHighlightSmall")
+		edit:SetWidth(560)
+		edit:SetAutoFocus(false)
+		edit:SetScript("OnEscapePressed", function(self)
+			self:ClearFocus()
+			frame:Hide()
+		end)
+		scroll:SetScrollChild(edit)
+		frame.edit = edit
+		frame.scroll = scroll
+		local close = MakeButton(frame, "Close", 80, 22, function()
+			frame:Hide()
+		end)
+		close:SetPoint("BOTTOMRIGHT", -16, 14)
+		local selectAll = MakeButton(frame, "Select all", 100, 22, function()
+			frame.edit:SetFocus()
+			frame.edit:HighlightText()
+		end)
+		selectAll:SetPoint("RIGHT", close, "LEFT", -8, 0)
+		if UISpecialFrames then
+			table.insert(UISpecialFrames, "IronwardJourneyExport")
+		end
+		self.journeyExport = frame
+	end
+	if frame.iwBackdrop and StyleBackdrop then
+		StyleBackdrop(frame)
+	end
+	frame.title:SetText(tostring(title or "Export"))
+	frame.note:SetText(tostring(note or "Select all and Ctrl+C. Addons cannot write the clipboard."))
+	frame.edit:SetText(tostring(body or ""))
+	frame.edit:SetCursorPosition(0)
+	frame:Show()
+	frame:Raise()
+	frame.edit:SetFocus()
+	frame.edit:HighlightText()
+	IW:Print("Journey export ready — Ctrl+C from the box (addons cannot copy for you).")
+end
+
+local function JourneyKindColor(kind)
+	if kind == "level" then
+		return "|cff4ef284"
+	end
+	if kind == "zone" then
+		return "|cff93a3ad"
+	end
+	if kind == "start" then
+		return "|cffffc45a"
+	end
+	return "|cffffffff"
+end
+
+local function JourneyStoryKind(kind)
+	kind = tostring(kind or "")
+	return kind == "start" or kind == "zone" or kind == "level"
+end
+
+function UI:RefreshJourney()
+	if not self.journeySummary then
+		return
+	end
+	local locked = IW:IsProfileLocked()
+	local stats = IW.charDB and IW.charDB.stats or {}
+	local profile = IW:CurrentProfile()
+	local level = IW:PlayerLevel() or stats.level or 1
+	local zone = IW:CurrentZoneName() or (IW.charDB and IW.charDB.journeyZone) or "—"
+	local deaths = tonumber(stats.deaths) or 0
+	local entries = (IW.charDB and IW.charDB.journey) or {}
+	local played = IW:FormatPlayed(stats.playedTotal)
+	if not locked then
+		self.journeySummary:SetText("Lock a challenge to start recording this character's journey.")
+		if self.journeyPath then
+			self.journeyPath:SetText("Export opens after lock — paste JSON on the Ironward site Spotlight page.")
+		end
+		self.journeyText:SetText("|cff93a3adNo journey yet. Confirm a challenge, then travel and level — that builds the spotlight path.|r")
+		self.journeyContent:SetHeight(40)
+		return
+	end
+	local storyCount = 0
+	for _, entry in ipairs(entries) do
+		if JourneyStoryKind(entry.kind) then
+			storyCount = storyCount + 1
+		end
+	end
+	local spec = IW:PlayerSpec()
+	local classBit = IW:PlayerClassName() or IW:PlayerClass() or "?"
+	if spec and spec.name then
+		classBit = classBit .. " — " .. spec.name
+	end
+	local lines = {
+		(profile.name or "Challenge") .. "  ·  " .. classBit .. "  ·  Level " .. tostring(level),
+		tostring(zone) .. "  ·  Played " .. played .. "  ·  Deaths " .. tostring(deaths) .. "  ·  Events " .. tostring(storyCount),
+	}
+	self.journeySummary:SetText(table.concat(lines, "\n"))
+	if self.journeyPath then
+		local path = IW:JourneyZonePath()
+		if #path > 0 then
+			local shown = {}
+			for i = 1, math.min(#path, 10) do
+				shown[i] = path[i]
+			end
+			local suffix = #path > 10 and (" → … (+" .. tostring(#path - 10) .. " zones)") or ""
+			self.journeyPath:SetText("Path: " .. table.concat(shown, " → ") .. suffix)
+		else
+			self.journeyPath:SetText("Path: travel zones to build the spotlight route.")
+		end
+	end
+
+	local logLines = {}
+	for index = 1, #entries do
+		local entry = entries[index]
+		if JourneyStoryKind(entry.kind) then
+			local kind = tostring(entry.kind or "note")
+			local color = JourneyKindColor(kind)
+			local zoneBit = entry.zone and entry.zone ~= "" and entry.zone or "—"
+			logLines[#logLines + 1] = ("|cff93a3ad%s|r  %s[%s]|r  %s"):format(
+				tostring(entry.t or "?"),
+				color,
+				kind:upper(),
+				tostring(entry.note or "")
+			)
+			logLines[#logLines + 1] = ("    |cff93a3adLevel %s · %s|r"):format(tostring(entry.level or "?"), zoneBit)
+			if #logLines >= 200 then
+				break
+			end
+		end
+	end
+	if #logLines == 0 then
+		self.journeyText:SetText("|cff93a3adJourney started empty. Change zones and level up to build the spotlight path.|r")
+		self.journeyContent:SetHeight(40)
+	else
+		self.journeyText:SetText(table.concat(logLines, "\n"))
+		self.journeyContent:SetHeight(TextHeight(self.journeyText, math.max(1, #logLines * 14)))
+	end
+end
+
 function UI:BuildAchievements()
 	local tab = self.tabs.achievements
 	self.achFilter = "all"
@@ -1852,26 +2063,29 @@ function UI:RefreshChanges()
 end
 
 function UI:BuildSettings()
-	-- Rules & Settings: one job per panel, no duplicated Overview actions.
-	-- Tab body is ~940×570; keep everything inside that.
+	-- Rules & Settings: three equal top columns, then Custom + Reset.
+	-- Tab body is ~940×570; 308×3 + 8×2 gaps = 940.
 	local tab = self.tabs.settings
-	local COL = { 14, 150 }
-	local CHECK_W = 120
+	local COL = { 14, 158 }
+	local CHECK_W = 128
+	local TOP_H = 210
+	local GAP = 8
+	local COL_W = 308
 
 	-- Challenge: locked ruleset (or picker before lock) + short description.
-	local challenge = MakePanel(tab, 0, 0, 300, 188)
+	local challenge = MakePanel(tab, 0, 0, COL_W, TOP_H)
 	MakePanelTitle(challenge, "CHALLENGE")
 	self.profileDropdown = nil
 	self.profileButton = nil
 	self.profileLockedLabel = MakeFont(challenge, "GameFontNormal", "Iron Man")
 	self.profileLockedLabel:SetPoint("TOPLEFT", 14, -38)
-	self.profileLockedLabel:SetWidth(272)
+	self.profileLockedLabel:SetWidth(280)
 	self.profileLockedLabel:SetTextColor(T("title"))
 	self.profileLockedLabel:Hide()
 	if UIDropDownMenu_Initialize and UIDropDownMenu_CreateInfo and UIDropDownMenu_AddButton then
 		local drop = CreateFrame("Frame", "IronwardProfileDropdown", challenge, "UIDropDownMenuTemplate")
 		drop:SetPoint("TOPLEFT", 0, -32)
-		UIDropDownMenu_SetWidth(drop, 250)
+		UIDropDownMenu_SetWidth(drop, 260)
 		UIDropDownMenu_Initialize(drop, function(_, level)
 			if IW:IsProfileLocked() then
 				return
@@ -1892,7 +2106,7 @@ function UI:BuildSettings()
 		end)
 		self.profileDropdown = drop
 	else
-		local button = MakeButton(challenge, "Profile: Iron Man", 250, 24, function()
+		local button = MakeButton(challenge, "Profile: Iron Man", 260, 24, function()
 			if IW:IsProfileLocked() then
 				return
 			end
@@ -1913,15 +2127,15 @@ function UI:BuildSettings()
 	end
 	self.profileLockNote = MakeFont(challenge, "GameFontDisableSmall", "")
 	self.profileLockNote:SetPoint("TOPLEFT", 14, -68)
-	self.profileLockNote:SetWidth(272)
+	self.profileLockNote:SetWidth(280)
 	self.profileLockNote:SetWordWrap(true)
 	self.settingsProfileDescription = MakeFont(challenge, "GameFontHighlightSmall", "")
 	self.settingsProfileDescription:SetPoint("TOPLEFT", 14, -98)
-	self.settingsProfileDescription:SetWidth(272)
+	self.settingsProfileDescription:SetWidth(280)
 	self.settingsProfileDescription:SetWordWrap(true)
 
 	-- Breach feedback: private to you (sound / banner / chat print).
-	local alerts = MakePanel(tab, 312, 0, 308, 188)
+	local alerts = MakePanel(tab, COL_W + GAP, 0, COL_W, TOP_H)
 	MakePanelTitle(alerts, "ALERTS")
 	self.alertSoundCheck = CreateCheck(alerts, "Alert sound", COL[1], -36, function(value)
 		IW.db.settings.alertSound = value
@@ -1952,49 +2166,30 @@ function UI:BuildSettings()
 	alertHint:SetWidth(280)
 	alertHint:SetWordWrap(true)
 
-	-- Public milestone lines (separate from private chat warnings).
-	local announce = MakePanel(tab, 632, 0, 308, 168)
-	MakePanelTitle(announce, "ANNOUNCE")
-	self.emoteCheck = CreateCheck(announce, "Emote", COL[1], -36, function(value)
-		IW.db.settings.announceEmote = value
-	end, CHECK_W)
-	self.chatCheck = CreateCheck(announce, "Say", COL[2], -36, function(value)
-		IW.db.settings.announceChat = value
-	end, CHECK_W)
-	local testAnnounce = MakeButton(announce, "Test announce", 120, 22, function()
-		-- fromUser: SendChatMessage only works from this click (hardware event).
-		IW.Achievements:Announce({
-			id = "ladder_greenman_20",
-			name = "Green Man: Level 20",
-			description = "Settings test for public milestone lines.",
-		}, { fromUser = true })
-	end)
-	testAnnounce:SetPoint("TOPLEFT", 14, -68)
-	local announceHint = MakeFont(announce, "GameFontDisableSmall", "Unlocks always show the toast. Emote/Say only post from Test announce — Blizzard blocks addon chat without a click. Guild chat is not available.")
-	announceHint:SetPoint("TOPLEFT", 14, -104)
-	announceHint:SetWidth(280)
-	announceHint:SetWordWrap(true)
-
-	-- Floating HUD + minimap; layout reset only (not account wipe).
-	local display = MakePanel(tab, 0, -200, 628, 100)
-	MakePanelTitle(display, "DISPLAY")
-	self.hudShowCheck = CreateCheck(display, "Show dashboard", 14, -36, function(value)
+	-- HUD, minimap, and theme share one column (fills the old Announce hole).
+	local interface = MakePanel(tab, (COL_W + GAP) * 2, 0, COL_W, TOP_H)
+	MakePanelTitle(interface, "INTERFACE")
+	self.hudShowCheck = CreateCheck(interface, "Show dashboard", COL[1], -36, function(value)
 		IW.db.settings.showHud = value
 		UI:ShowHUD(value)
-	end, 130)
-	self.hudLockCheck = CreateCheck(display, "Lock dashboard", 170, -36, function(value)
+	end, CHECK_W)
+	self.hudLockCheck = CreateCheck(interface, "Lock dashboard", COL[2], -36, function(value)
 		IW.db.settings.hudLocked = value
 		UI:RefreshHUD()
-	end, 130)
-	self.minimapCheck = CreateCheck(display, "Minimap button", 330, -36, function(value)
+	end, CHECK_W)
+	self.minimapCheck = CreateCheck(interface, "Minimap button", COL[1], -62, function(value)
 		IW.db.settings.showMinimap = value
 		UI:RefreshMinimap()
-	end, 130)
-	local scaleLabel = MakeFont(display, "GameFontDisableSmall", "Scale")
-	scaleLabel:SetPoint("TOPLEFT", 14, -68)
-	self.hudScale = CreateFrame("Slider", nil, display, "OptionsSliderTemplate")
+	end, CHECK_W)
+	local resetPositions = MakeButton(interface, "Reset positions", 120, 22, function()
+		IW:ResetUI()
+	end)
+	resetPositions:SetPoint("TOPLEFT", COL[2], -60)
+	local scaleLabel = MakeFont(interface, "GameFontDisableSmall", "Scale")
+	scaleLabel:SetPoint("TOPLEFT", 14, -96)
+	self.hudScale = CreateFrame("Slider", nil, interface, "OptionsSliderTemplate")
 	self.hudScale:SetPoint("LEFT", scaleLabel, "RIGHT", 8, 0)
-	self.hudScale:SetSize(180, 16)
+	self.hudScale:SetSize(150, 16)
 	self.hudScale:SetMinMaxValues(0.70, 1.40)
 	self.hudScale:SetValueStep(0.05)
 	self.hudScale:SetObeyStepOnDrag(true)
@@ -2014,22 +2209,15 @@ function UI:BuildSettings()
 			UI.hudScaleText:SetText(tostring(math.floor((IW.db.settings.hudScale or 1) * 100 + 0.5)) .. "%")
 		end
 	end)
-	self.hudScaleText = MakeFont(display, "GameFontDisableSmall", "100%")
+	self.hudScaleText = MakeFont(interface, "GameFontDisableSmall", "100%")
 	self.hudScaleText:SetPoint("LEFT", self.hudScale, "RIGHT", 8, 0)
-	local resetPositions = MakeButton(display, "Reset positions", 120, 22, function()
-		IW:ResetUI()
-	end)
-	resetPositions:SetPoint("TOPRIGHT", -14, -36)
 
-	-- Theme lives next to display; toast chrome follows this choice.
-	local appearance = MakePanel(tab, 640, -200, 300, 100)
-	MakePanelTitle(appearance, "APPEARANCE")
 	self.themeDropdown = nil
 	self.themeButton = nil
 	if UIDropDownMenu_Initialize and UIDropDownMenu_CreateInfo and UIDropDownMenu_AddButton then
-		local drop = CreateFrame("Frame", "IronwardThemeDropdown", appearance, "UIDropDownMenuTemplate")
-		drop:SetPoint("TOPLEFT", 0, -36)
-		UIDropDownMenu_SetWidth(drop, 250)
+		local drop = CreateFrame("Frame", "IronwardThemeDropdown", interface, "UIDropDownMenuTemplate")
+		drop:SetPoint("TOPLEFT", 0, -120)
+		UIDropDownMenu_SetWidth(drop, 260)
 		UIDropDownMenu_Initialize(drop, function(_, level)
 			for _, option in ipairs(IW.Theme:Options()) do
 				local info = UIDropDownMenu_CreateInfo()
@@ -2044,7 +2232,7 @@ function UI:BuildSettings()
 		end)
 		self.themeDropdown = drop
 	else
-		self.themeButton = MakeButton(appearance, "Theme: Blizzard (Dragonflight)", 260, 24, function()
+		self.themeButton = MakeButton(interface, "Theme: Blizzard (Dragonflight)", 260, 24, function()
 			local options = IW.Theme:Options()
 			local current = IW.Theme:Selected()
 			for index, option in ipairs(options) do
@@ -2055,18 +2243,20 @@ function UI:BuildSettings()
 				end
 			end
 		end)
-		self.themeButton:SetPoint("TOPLEFT", 14, -40)
+		self.themeButton:SetPoint("TOPLEFT", 14, -124)
 	end
-	local themeHint = MakeFont(appearance, "GameFontDisableSmall", "Hub, toast, and panels follow this theme.")
-	themeHint:SetPoint("TOPLEFT", 14, -72)
-	themeHint:SetWidth(272)
+	local themeHint = MakeFont(interface, "GameFontDisableSmall", "Theme covers hub, toast, and panels.")
+	themeHint:SetPoint("TOPLEFT", 14, -164)
+	themeHint:SetWidth(280)
 
 	-- Custom profile only. Presets ignore these switches.
-	local custom = MakePanel(tab, 0, -312, 728, 258)
+	local bottomY = -(TOP_H + GAP)
+	local bottomH = 350
+	local custom = MakePanel(tab, 0, bottomY, 628, bottomH)
 	MakePanelTitle(custom, "CUSTOM RULES")
 	self.customNote = MakeFont(custom, "GameFontDisableSmall", "")
 	self.customNote:SetPoint("TOPLEFT", 14, -30)
-	self.customNote:SetWidth(500)
+	self.customNote:SetWidth(400)
 	self.customNote:SetWordWrap(true)
 	self.qualityButton = MakeButton(custom, "Quality cap: Uncommon", 200, 22, function()
 		local value = (tonumber(IW.charDB.customRules.maxQuality) or 2) + 1
@@ -2078,42 +2268,43 @@ function UI:BuildSettings()
 	end)
 	self.qualityButton:SetPoint("TOPRIGHT", -14, -28)
 	self.customChecks = {}
+	-- Three columns so the taller panel doesn't feel sparse.
 	local customDefs = {
-		{ "banGems", "Ban sockets/gems", 14, -58 },
-		{ "banEnchants", "Ban enchants", 14, -80 },
-		{ "requireGreenBy20", "Green required by 20", 14, -102 },
-		{ "allowProfessions", "Allow professions", 14, -124 },
-		{ "allowFood", "Allow food buffs", 14, -146 },
-		{ "allowPotions", "Allow potions", 14, -168 },
-		{ "allowFlasks", "Allow flasks/elixirs", 14, -190 },
-		{ "allowHealthstone", "Allow Healthstones", 14, -212 },
-		{ "allowGroups", "Allow groups", 250, -58 },
-		{ "allowDungeons", "Allow dungeons", 250, -80 },
-		{ "allowRaids", "Allow raids", 250, -102 },
-		{ "allowScenarios", "Allow scenarios/delves", 250, -124 },
-		{ "allowPvP", "Allow BGs/arenas", 250, -146 },
-		{ "limitQuests", "Limit quest turn-ins", 250, -168 },
-		{ "noKills", "Pacifist: no kills", 250, -190 },
+		{ "banGems", "Ban sockets/gems", 14, -62 },
+		{ "banEnchants", "Ban enchants", 14, -86 },
+		{ "requireGreenBy20", "Green required by 20", 14, -110 },
+		{ "allowProfessions", "Allow professions", 14, -134 },
+		{ "allowFood", "Allow food buffs", 14, -158 },
+		{ "allowPotions", "Allow potions", 14, -182 },
+		{ "allowFlasks", "Allow flasks/elixirs", 14, -206 },
+		{ "allowHealthstone", "Allow Healthstones", 14, -230 },
+		{ "allowGroups", "Allow groups", 220, -62 },
+		{ "allowDungeons", "Allow dungeons", 220, -86 },
+		{ "allowRaids", "Allow raids", 220, -110 },
+		{ "allowScenarios", "Allow scenarios/delves", 220, -134 },
+		{ "allowPvP", "Allow BGs/arenas", 220, -158 },
+		{ "limitQuests", "Limit quest turn-ins", 220, -182 },
+		{ "noKills", "Pacifist: no kills", 220, -206 },
 	}
 	for _, definition in ipairs(customDefs) do
 		local field, label, x, y = definition[1], definition[2], definition[3], definition[4]
 		self.customChecks[field] = CreateCheck(custom, label, x, y, function(value)
 			IW.Profiles:SetCustomRule(field, value)
-		end, 200)
+		end, 190)
 	end
-	local customSide = MakeFont(custom, "GameFontDisableSmall", "Presets follow wowchallenges.com. Edits rescan gear and activities immediately.")
-	customSide:SetPoint("TOPLEFT", 490, -58)
-	customSide:SetWidth(220)
+	local customSide = MakeFont(custom, "GameFontDisableSmall", "Presets follow wowchallenges.com. Edits rescan gear and activities immediately. Custom switches only apply when the Custom challenge is locked in.")
+	customSide:SetPoint("TOPLEFT", 430, -62)
+	customSide:SetWidth(180)
 	customSide:SetWordWrap(true)
 
 	-- Account wipe stays isolated from layout reset.
-	local danger = MakePanel(tab, 740, -312, 200, 258)
+	local danger = MakePanel(tab, 640, bottomY, 300, bottomH)
 	MakePanelTitle(danger, "RESET")
 	local dangerHint = MakeFont(danger, "GameFontDisableSmall", "Wipes tracked characters, earned achievements, and this character's challenge progress. Theme and window layout stay.")
-	dangerHint:SetPoint("TOPLEFT", 14, -36)
-	dangerHint:SetWidth(172)
+	dangerHint:SetPoint("TOPLEFT", 14, -40)
+	dangerHint:SetWidth(272)
 	dangerHint:SetWordWrap(true)
-	local fullReset = MakeButton(danger, "Full reset", 160, 24, function(button)
+	local fullReset = MakeButton(danger, "Full reset", 200, 28, function(button)
 		if button.armed then
 			button.armed = nil
 			button:SetText("Full reset")
@@ -2129,10 +2320,10 @@ function UI:BuildSettings()
 			end)
 		end
 	end)
-	fullReset:SetPoint("TOPLEFT", 14, -130)
+	fullReset:SetPoint("TOPLEFT", 14, -120)
 	local dangerNote = MakeFont(danger, "GameFontDisableSmall", "Two-step confirm. Click again within 5 seconds.")
-	dangerNote:SetPoint("TOPLEFT", 14, -168)
-	dangerNote:SetWidth(172)
+	dangerNote:SetPoint("TOPLEFT", 14, -164)
+	dangerNote:SetWidth(272)
 	dangerNote:SetWordWrap(true)
 end
 
@@ -2196,11 +2387,6 @@ function UI:RefreshSettings()
 		if self.chatAlertsCheck then
 			self.chatAlertsCheck:SetChecked(IW.db.settings.chatAlerts == true)
 		end
-		if self.emoteCheck then
-			-- Default on: nil (pre-1.2.4) and true both count as enabled.
-			self.emoteCheck:SetChecked(IW.db.settings.announceEmote ~= false)
-		end
-		self.chatCheck:SetChecked(IW.db.settings.announceChat == true)
 		self.auctionatorCheck:SetChecked(IW.db.settings.auctionator ~= false)
 		self.hudShowCheck:SetChecked(IW.db.settings.showHud ~= false)
 		self.hudLockCheck:SetChecked(IW.db.settings.hudLocked == true)
@@ -2809,6 +2995,7 @@ function UI:CreateToast()
 	toast:SetFrameStrata("FULLSCREEN_DIALOG")
 	toast:SetClampedToScreen(true)
 	toast:SetFrameLevel(1000)
+	toast:EnableMouse(true)
 	toast:Hide()
 	-- Flat gold-border card for painted themes; Blizzard keeps recessed panel art.
 	AddBackdrop(toast, true, "panel", "toastBg", "toastBorder")
@@ -2838,21 +3025,31 @@ function UI:CreateToast()
 	toast.points = MakeFont(toast, "GameFontNormalSmall", "")
 	toast.points:SetPoint("TOPLEFT", 108, -84)
 	toast.points:SetTextColor(T("ok"))
+	toast:SetScript("OnEnter", function(self)
+		self.hold = true
+	end)
+	toast:SetScript("OnLeave", function(self)
+		self.hold = false
+	end)
 	toast:SetScript("OnUpdate", function(self, elapsed)
 		self.elapsed = (self.elapsed or 0) + elapsed
 		if self.elapsed < 0.35 then
 			self:SetAlpha(self.elapsed / 0.35)
 			self:SetPoint("TOP", UIParent, "TOP", 0, -100 + (1 - (self.elapsed / 0.35)) * 14)
-		elseif self.elapsed > 5.8 then
+			return
+		end
+		self:SetAlpha(1)
+		self:SetPoint("TOP", UIParent, "TOP", 0, -100)
+		if self.hold then
+			return
+		end
+		if self.elapsed > 5.8 then
 			self:Hide()
 			UI.toastActive = nil
 			if UI.toastQueue and #UI.toastQueue > 0 then
-				local nextDefinition = table.remove(UI.toastQueue, 1)
-				UI:PlayToast(nextDefinition)
+				local nextItem = table.remove(UI.toastQueue, 1)
+				UI:PlayToast(nextItem.definition or nextItem, nextItem.options)
 			end
-		else
-			self:SetAlpha(1)
-			self:SetPoint("TOP", UIParent, "TOP", 0, -100)
 		end
 	end)
 	self.toast = toast
@@ -2896,10 +3093,11 @@ function UI:StyleToast()
 	end
 end
 
-function UI:PlayToast(definition)
+function UI:PlayToast(definition, options)
 	if not self.toast or not definition then
 		return
 	end
+	options = type(options) == "table" and options or {}
 	self:StyleToast()
 	self.toast.name:SetText(definition.name or "Achievement")
 	self.toast.description:SetText(definition.description or "")
@@ -2908,6 +3106,8 @@ function UI:PlayToast(definition)
 	if self.toast.icon then
 		self.toast.icon:SetTexture(IW.Achievements and IW.Achievements:Texture(definition) or "Interface\\Icons\\INV_Misc_Trophy_Argent")
 	end
+	self.toast.hold = false
+	self.toast:SetHeight(112)
 	self.toast.elapsed = 0
 	self.toast:SetAlpha(0)
 	self.toast:Show()
@@ -2916,18 +3116,19 @@ function UI:PlayToast(definition)
 	pcall(PlaySound, kit, "Master")
 end
 
-function UI:ShowAchievementToast(definition)
+function UI:ShowAchievementToast(definition, options)
 	if not definition then
 		return
 	end
+	options = type(options) == "table" and options or {}
 	if not self.toast then
 		self:CreateToast()
 	end
 	if self.toast:IsShown() then
-		self.toastQueue[#self.toastQueue + 1] = definition
+		self.toastQueue[#self.toastQueue + 1] = { definition = definition, options = options }
 		return
 	end
-	self:PlayToast(definition)
+	self:PlayToast(definition, options)
 end
 
 function UI:TestToast()
@@ -3248,6 +3449,8 @@ function UI:Refresh()
 	if self.frame:IsShown() then
 		if self.currentTab == "gear" then
 			self:RefreshGear()
+		elseif self.currentTab == "journey" then
+			self:RefreshJourney()
 		elseif self.currentTab == "achievements" then
 			self:RefreshAchievements()
 		elseif self.currentTab == "characters" then
@@ -3256,6 +3459,35 @@ function UI:Refresh()
 			self:RefreshSettings()
 		elseif self.currentTab == "changes" then
 			self:RefreshChanges()
+		end
+	end
+end
+
+-- Narrow refresh for noisy game events (item cache, AH, bags, money).
+function UI:RefreshForEvent(kind)
+	if not self.frame then
+		return
+	end
+	if kind == "money" then
+		if self.frame:IsShown() and self.currentTab == "overview" then
+			self:RefreshOverview()
+		elseif self.frame:IsShown() and self.currentTab == "journey" then
+			self:RefreshJourney()
+		end
+		self:RefreshHUD()
+		return
+	end
+	if kind == "journey" then
+		if self.frame:IsShown() and self.currentTab == "journey" then
+			self:RefreshJourney()
+		end
+		return
+	end
+	if kind == "gear" or kind == "bag" or kind == "merchant" or kind == "auction" or kind == "iteminfo" then
+		if self.frame:IsShown() and self.currentTab == "gear" then
+			self:RefreshGear()
+		elseif self.frame:IsShown() and self.currentTab == "journey" and kind == "gear" then
+			self:RefreshJourney()
 		end
 	end
 end

@@ -35,8 +35,6 @@ local function AddProfile(definition)
 	definition.noKills = definition.noKills and true or false
 	definition.team = definition.team and true or false
 	definition.custom = definition.custom and true or false
-	-- Raid-target token for milestone chat lines (e.g. {skull}, {triangle}).
-	definition.announceMarker = definition.announceMarker or "{skull}"
 	Profiles.list[#Profiles.list + 1] = definition
 	Profiles.byKey[definition.key] = definition
 	return definition
@@ -52,7 +50,6 @@ AddProfile({
 	logo = "LogoGreenman.tga",
 	name = "Green Man",
 	category = "Green Man",
-	announceMarker = "{triangle}",
 	description = "Solo green run. Green or lower, no gems/enchants, ≥1 green by 20. No groups, dungeons, raids, delves, BGs, professions, food buffs, or potions. Team variant: Green Team.",
 	maxQuality = 2,
 	banGems = true,
@@ -75,7 +72,6 @@ AddProfile({
 	logo = "LogoGreenteam.tga",
 	name = "Green Team",
 	category = "Green Man",
-	announceMarker = "{triangle}",
 	description = "Party of 2-5 on wowchallenges Green Team rules. Green or lower, no enchants. Groups and dungeons OK; no raids, delves, BGs, professions, food buffs, or potions. Healthstones OK while a Warlock is in the party.",
 	maxQuality = 2,
 	banEnchants = true,
@@ -98,7 +94,6 @@ AddProfile({
 	logo = "LogoIronman.tga",
 	name = "Iron Man",
 	category = "Iron Man",
-	announceMarker = "{skull}",
 	description = "Solo white/grey run. No enchants, groups, dungeons, raids, delves, BGs, professions, food buffs, potions, or non-Warlock healthstones. Team variant: Iron Team.",
 	maxQuality = 1,
 	banEnchants = true,
@@ -119,7 +114,6 @@ AddProfile({
 	logo = "LogoIronteam.tga",
 	name = "Iron Team",
 	category = "Iron Man",
-	announceMarker = "{skull}",
 	description = "Party of 2-5 on wowchallenges Iron Team rules. White/grey only, no enchants. Groups and dungeons OK; no raids, delves, BGs, professions, food buffs, or potions. Healthstones OK while a Warlock is in the party.",
 	maxQuality = 1,
 	banEnchants = true,
@@ -142,7 +136,6 @@ AddProfile({
 	logo = "LogoPacifist.tga",
 	name = "Pacifist",
 	category = "Pacifist",
-	announceMarker = "{diamond}",
 	description = "White and grey gear only. No killing blows (wowchallenges allows up to 10 non-KB kills). Professions allowed. Solo only — no groups, dungeons, raids, delves, BGs, food buffs, or potions.",
 	maxQuality = 1,
 	banEnchants = true,
@@ -164,7 +157,6 @@ AddProfile({
 	logo = "LogoTinman.tga",
 	name = "Tin Man",
 	category = "Iron Man",
-	announceMarker = "{moon}",
 	description = "White and grey gear only. No enchants. Deaths, food buffs, healing/mana potions, and healthstones are allowed. No elixirs or flasks. Solo only — no groups, dungeons, raids, delves, BGs, or professions.",
 	maxQuality = 1,
 	banEnchants = true,
@@ -185,7 +177,6 @@ AddProfile({
 	logo = "LogoWorkingman.tga",
 	name = "Working Man",
 	category = "General",
-	announceMarker = "{star}",
 	description = "White and grey gear only (profession crafts still must stay white). All professions allowed — learn at least one by level 21. Solo only — no groups, dungeons, raids, delves, BGs, food buffs, or potions.",
 	maxQuality = 1,
 	banEnchants = true,
@@ -207,7 +198,6 @@ AddProfile({
 	logo = "LogoBloodthirsty.tga",
 	name = "Bloodthirsty",
 	category = "General",
-	announceMarker = "{cross}",
 	description = "Solo kill-leveling. Green or lower, no enchants, minimal quests (wowchallenges allowlist). No groups, dungeons, raids, delves, BGs, professions, food buffs, or potions. Team variant: Blood Team (white gear).",
 	maxQuality = 2,
 	banEnchants = true,
@@ -229,7 +219,6 @@ AddProfile({
 	logo = "LogoBloodteam.tga",
 	name = "Blood Team",
 	category = "General",
-	announceMarker = "{cross}",
 	description = "Party of 2-5 on wowchallenges Blood Team rules. White/grey only (not green), no enchants, minimal quests. Groups and dungeons OK; no raids, delves, BGs, professions, food buffs, or potions. Healthstones OK while a Warlock is in the party.",
 	maxQuality = 1,
 	banEnchants = true,
@@ -252,7 +241,6 @@ AddProfile({
 	key = "custom",
 	name = "Custom",
 	category = "General",
-	announceMarker = "{square}",
 	description = "Your own rule set. Edit the quality cap and the allowed activities in the Rules & Settings tab.",
 	maxQuality = 2,
 	custom = true,

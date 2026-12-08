@@ -1048,6 +1048,123 @@ pre code { background: none; border: 0; padding: 0; color: var(--muted); white-s
   font-size: 0.92rem;
 }
 
+.story-section .story-lede {
+  max-width: 68ch;
+  margin-bottom: 1.5rem;
+}
+
+.story-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.story-label {
+  font-family: "Barlow Condensed", "Segoe UI", sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.story-input {
+  width: 100%;
+  min-height: 220px;
+  resize: vertical;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-family: "Fira Sans", "Segoe UI", sans-serif;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.story-input:focus {
+  outline: 2px solid rgba(78, 242, 132, 0.35);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+
+.story-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+}
+
+.story-status {
+  min-height: 1.4em;
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.story-status.is-ok { color: var(--accent); }
+.story-status.is-error { color: #ff7a72; }
+
+.story-output {
+  border-top: 1px solid var(--line-soft);
+  padding-top: 1.75rem;
+}
+
+.story-article h3 {
+  margin: 0.25rem 0 0.5rem;
+  font-family: "Montserrat", "Segoe UI", sans-serif;
+  font-size: clamp(1.45rem, 2.4vw, 2rem);
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.story-meta {
+  margin: 0 0 1.25rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.story-qa {
+  margin: 0;
+}
+
+.story-qa dt {
+  margin-top: 1.15rem;
+  font-family: "Barlow Condensed", "Segoe UI", sans-serif;
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.story-qa dd {
+  margin: 0.4rem 0 0;
+  color: var(--lede);
+}
+
+.story-path {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.story-blank {
+  color: var(--gold-bright);
+  font-style: italic;
+}
+
+.story-gear {
+  margin: 0.55rem 0 0;
+  padding-left: 1.15rem;
+  color: var(--muted);
+}
+
+.story-foot {
+  margin-top: 1.5rem;
+  font-size: 0.88rem;
+}
+
 @media (max-width: 900px) {
   .debug-grid { grid-template-columns: 1fr; }
   .roadmap-grid { grid-template-columns: 1fr; }

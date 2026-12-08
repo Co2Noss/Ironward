@@ -458,13 +458,20 @@ function Upgrades:CanUseItem(info)
 	if not info then
 		return false, "Unknown item."
 	end
-	local usable, reason = IsUsable(info)
-	if not usable then
-		return false, reason
-	end
-	local slot = IW.Rules.EquippedSlot(info.equipLoc)
+	-- Slot first so quality can flag bag blues even when this class cannot wear
+	-- the armor type (previously IsUsable failed with no slot → silent tooltip).
+	local slot = IW.Rules and IW.Rules.EquippedSlot and IW.Rules.EquippedSlot(info.equipLoc)
 	if not slot then
 		return false, "This item is not equippable."
+	end
+	local quality = IW:Number(info.quality) or 0
+	if quality > IW:MaxQuality() then
+		return false, IW:QualityName(quality) .. " quality is above your " .. IW:QualityName(IW:MaxQuality()) .. " cap.", slot
+	end
+	local usable, reason = IsUsable(info)
+	if not usable then
+		-- No slot: tooltip stays quiet on class/load misses; quality already handled.
+		return false, reason
 	end
 	local required = self:GetRequiredLevel(info)
 	-- The client already accepted any currently equipped copy of this item.
@@ -475,9 +482,6 @@ function Upgrades:CanUseItem(info)
 	-- or untrusted min-level must not become a DISALLOWED line.
 	if required > level then
 		return false, "Requires level " .. required .. ".", slot
-	end
-	if info.quality > IW:MaxQuality() then
-		return false, IW:QualityName(info.quality) .. " quality is above your " .. IW:QualityName(IW:MaxQuality()) .. " cap.", slot
 	end
 	if IW:Allowed("banGems") and (info.hasSocket or info.hasGem) then
 		return false, "Sockets and gems are not allowed by this profile.", slot
@@ -590,7 +594,10 @@ function Upgrades:Track(itemID, source, link)
 		trackedAt = IW:Now(),
 	}
 	self:CheckEquipped()
-	if IW.UI then
+	self.catalogCacheKey = nil
+	if IW.UI and IW.UI.RefreshForEvent then
+		IW.UI:RefreshForEvent("gear")
+	elseif IW.UI then
 		IW.UI:Refresh()
 	end
 	return true
@@ -825,13 +832,13 @@ function Upgrades:RememberItem(info)
 		return
 	end
 	self.rememberedItems[info.id] = info
-	if IW.UI and IW.UI.RefreshGear and not self.rememberedRefresh then
+	if IW.UI and IW.UI.RefreshForEvent and not self.rememberedRefresh then
 		self.rememberedRefresh = true
 		if C_Timer and C_Timer.After then
 			C_Timer.After(0, function()
 				self.rememberedRefresh = false
-				if IW.UI then
-					IW.UI:Refresh()
+				if IW.UI and IW.UI.RefreshForEvent then
+					IW.UI:RefreshForEvent("gear")
 				end
 			end)
 		else
@@ -1138,7 +1145,29 @@ function Upgrades:GetVendorSuggestions(limit)
 	return list
 end
 
+function Upgrades:CatalogCacheKey(limit)
+	local wishlistCount = 0
+	for _ in pairs(IW.charDB and IW.charDB.wishlist or {}) do
+		wishlistCount = wishlistCount + 1
+	end
+	local merchantOpen = IW.Vendors and IW.Vendors.liveMerchant and 1 or 0
+	return table.concat({
+		tostring(IW:ProfileKey() or ""),
+		tostring(IW:PlayerLevel() or 0),
+		tostring(self.bagRevision or 0),
+		tostring(merchantOpen),
+		tostring(wishlistCount),
+		tostring(limit or 12),
+	}, ":")
+end
+
 function Upgrades:GetCatalogSuggestions(limit)
+	limit = limit or 12
+	local cacheKey = self:CatalogCacheKey(limit)
+	if self.catalogCacheKey == cacheKey and self.catalogCacheList then
+		return self.catalogCacheList
+	end
+
 	-- Fresh clients have not seen most catalog items yet. Ask the client to
 	-- populate its local cache; suggestions appear on the item-info event.
 	if C_Item and C_Item.RequestLoadItemDataByID then
@@ -1163,7 +1192,7 @@ function Upgrades:GetCatalogSuggestions(limit)
 	end
 
 	-- Chromie / capital vendor packs and the open merchant window.
-	for _, record in ipairs(self:GetVendorSuggestions(limit or 12)) do
+	for _, record in ipairs(self:GetVendorSuggestions(limit)) do
 		add(record)
 	end
 
@@ -1259,9 +1288,11 @@ function Upgrades:GetCatalogSuggestions(limit)
 		end
 	end
 	table.sort(list, SuggestionSort)
-	while #list > (limit or 12) do
+	while #list > limit do
 		table.remove(list)
 	end
+	self.catalogCacheKey = cacheKey
+	self.catalogCacheList = list
 	return list
 end
 
@@ -1298,26 +1329,160 @@ function Upgrades:GetWeakestSlots(limit)
 	return list
 end
 
+local function QualityFromTooltipName(tooltip)
+	-- Match the painted name color to ITEM_QUALITY_COLORS when APIs disagree.
+	if not tooltip or not ITEM_QUALITY_COLORS then
+		return nil
+	end
+	local fs = tooltip.TextLeft1
+	if not fs and tooltip.GetName then
+		fs = _G[tooltip:GetName() .. "TextLeft1"]
+	end
+	if not (fs and fs.GetTextColor) then
+		return nil
+	end
+	-- SetBagItem hooks can run before the name exists; default white would
+	-- look like Common and hide Rare/Epic.
+	if fs.GetText then
+		local text = fs:GetText()
+		if type(text) ~= "string" or text == "" then
+			return nil
+		end
+	end
+	local r, g, b = fs:GetTextColor()
+	if type(r) ~= "number" then
+		return nil
+	end
+	local best, bestDist = nil, 0.12
+	for quality, color in pairs(ITEM_QUALITY_COLORS) do
+		if type(quality) == "number" and type(color) == "table" and color.r then
+			local dist = math.abs((color.r or 0) - r) + math.abs((color.g or 0) - g) + math.abs((color.b or 0) - b)
+			if dist < bestDist then
+				bestDist = dist
+				best = quality
+			end
+		end
+	end
+	return best
+end
+
+local function ResolveTooltipItem(tooltip, data, fallbackLink)
+	local link = fallbackLink
+	local itemID
+	if type(data) == "table" then
+		itemID = IW:Number(data.id) or IW:Number(data.itemID)
+		link = link or data.hyperlink or data.itemLink
+		if not itemID and data.guid and C_Item and C_Item.GetItemIDByGUID then
+			local ok, value = pcall(C_Item.GetItemIDByGUID, data.guid)
+			if ok then
+				itemID = IW:Number(value)
+			end
+		end
+	end
+	if (not link or not itemID) and TooltipUtil and TooltipUtil.GetDisplayedItem then
+		local ok, _, displayed = pcall(TooltipUtil.GetDisplayedItem, tooltip)
+		-- GetDisplayedItem returns name, link.
+		if ok and type(displayed) == "string" then
+			link = link or displayed
+		end
+	end
+	if (not link or not itemID) and tooltip and tooltip.GetItem then
+		local ok, _, displayed = pcall(tooltip.GetItem, tooltip)
+		-- GetItem returns name, link.
+		if ok and type(displayed) == "string" then
+			link = link or displayed
+		end
+	end
+	if not itemID and type(link) == "string" then
+		itemID = tonumber(link:match("item:(%d+)"))
+	end
+	return itemID, link
+end
+
+local function ResolveTooltipQuality(tooltip, itemID, link, reported)
+	-- Rules.ResolveQuality covers link / API / reported. Painted name is an
+	-- extra candidate so early Common defaults cannot hide Rare/Epic.
+	local best = IW.Rules and IW.Rules.ResolveQuality and IW.Rules.ResolveQuality(link, itemID, reported) or IW:Number(reported)
+	local fromName = QualityFromTooltipName(tooltip)
+	if type(fromName) == "number" and (not best or fromName > best) then
+		best = fromName
+	end
+	return best
+end
+
+local function HasSettledQualitySignal(tooltip, itemID, link)
+	if IW.Rules and IW.Rules.QualityFromLink and IW.Rules.QualityFromLink(link) ~= nil then
+		return true
+	end
+	if itemID and C_Item and C_Item.GetItemQualityByID then
+		local ok, value = pcall(C_Item.GetItemQualityByID, itemID)
+		if ok and IW:Number(value) ~= nil then
+			return true
+		end
+	end
+	if QualityFromTooltipName(tooltip) ~= nil then
+		return true
+	end
+	return false
+end
+
 function Upgrades:AddTooltipLine(tooltip, itemID, link)
 	if not tooltip or not itemID then
+		return
+	end
+	if tooltip.IsForbidden and tooltip:IsForbidden() then
 		return
 	end
 	local info = ItemFromID(itemID, link)
 	if not info then
 		return
 	end
+	local quality = ResolveTooltipQuality(tooltip, itemID, link or info.link, info.quality)
+	if quality ~= nil then
+		info.quality = quality
+	end
 	self:RememberItem(info)
 	local safe, reason, slot = self:CanUseItem(info)
 	if not slot then
 		return
 	end
-	local key = tostring(itemID) .. ":" .. IW:ProfileKey() .. ":" .. tostring(safe)
+	local key = tostring(itemID) .. ":" .. IW:ProfileKey() .. ":" .. tostring(safe) .. ":" .. tostring(info.quality)
 	if tooltip.iwKey == key then
 		return
 	end
+	-- A prior early pass may have stamped a "safe" Common key. Allow a later
+	-- Rare/Epic read to replace it; never downgrade an over-cap annotation.
+	if tooltip.iwKey and tooltip.iwAnnotatedQuality and (IW:Number(info.quality) or 0) < (IW:Number(tooltip.iwAnnotatedQuality) or 0) then
+		return
+	end
+	if tooltip.iwAddedLine and tooltip.iwWasSafe == true and not safe then
+		-- Already drew a false Upgrade; draw DISALLOWED underneath so the
+		-- player still sees the breach (cannot remove prior tooltip lines).
+		tooltip.iwKey = key
+		tooltip.iwAnnotatedQuality = info.quality
+		tooltip.iwWasSafe = false
+		tooltip:AddLine("|cffff5a52[Ironward: DISALLOWED]|r " .. tostring(reason or "This item breaks the active profile."), 1, 0.30, 0.25, true)
+		return
+	end
+	if tooltip.iwAddedLine then
+		tooltip.iwKey = key
+		tooltip.iwAnnotatedQuality = info.quality
+		return
+	end
 	tooltip.iwKey = key
+	tooltip.iwAnnotatedQuality = info.quality
+	tooltip.iwWasSafe = safe
 	if not safe then
 		tooltip:AddLine("|cffff5a52[Ironward: DISALLOWED]|r " .. tostring(reason or "This item breaks the active profile."), 1, 0.30, 0.25, true)
+		tooltip.iwAddedLine = true
+		return
+	end
+	-- Do not claim an Upgrade until a real quality signal exists (not only the
+	-- Common default from an unresolved ItemFromLink).
+	if not HasSettledQualitySignal(tooltip, itemID, link or info.link) then
+		tooltip.iwKey = nil
+		tooltip.iwAnnotatedQuality = nil
+		tooltip.iwWasSafe = nil
 		return
 	end
 	local delta, equipped = self:GetDelta(info, slot)
@@ -1330,6 +1495,7 @@ function Upgrades:AddTooltipLine(tooltip, itemID, link)
 	else
 		tooltip:AddLine("|cff7dffb0[Ironward: +" .. tostring(delta) .. " ilvl Upgrade]|r " .. slotName, 0.30, 1, 0.55, true)
 	end
+	tooltip.iwAddedLine = true
 	local price = self:GetAuctionatorPrice(itemID)
 	if price and IW.db.settings.auctionator then
 		tooltip:AddLine("|cffd8b45aIronward: " .. IW:FormatMoney(price) .. " Auctionator|r", 0.82, 0.72, 0.38, false)
@@ -1337,36 +1503,166 @@ function Upgrades:AddTooltipLine(tooltip, itemID, link)
 end
 
 function Upgrades:PrepareTooltip(tooltip)
-	if not tooltip or tooltip.iwHooked then
+	if not tooltip or tooltip.iwClearedHook then
 		return
 	end
-	tooltip.iwHooked = true
+	tooltip.iwClearedHook = true
 	if tooltip.HookScript then
 		pcall(tooltip.HookScript, tooltip, "OnTooltipCleared", function(self)
 			self.iwKey = nil
+			self.iwAnnotatedQuality = nil
+			self.iwWasSafe = nil
+			self.iwAddedLine = nil
 		end)
 	end
 end
 
+function Upgrades:AnnotateTooltip(tooltip, data, fallbackLink)
+	if not tooltip then
+		return
+	end
+	self:PrepareTooltip(tooltip)
+	local itemID, link = ResolveTooltipItem(tooltip, data, fallbackLink)
+	if itemID then
+		self:AddTooltipLine(tooltip, itemID, link)
+	end
+end
+
+local function HookTooltipMethod(tooltip, methodName, linkFromArgs)
+	if not tooltip or not tooltip[methodName] or not hooksecurefunc then
+		return
+	end
+	-- SetBagItem returns before TextLeft1 is painted. Annotate next frame so
+	-- Rare/Epic name color is readable; otherwise blues look Common and get
+	-- an Upgrade line under Green Man.
+	pcall(hooksecurefunc, tooltip, methodName, function(self, ...)
+		if Upgrades.annotatingTooltip then
+			return
+		end
+		local link = linkFromArgs and linkFromArgs(...)
+		local function run()
+			if not self or (self.IsShown and not self:IsShown()) then
+				return
+			end
+			Upgrades.annotatingTooltip = true
+			Upgrades:AnnotateTooltip(self, nil, link)
+			Upgrades.annotatingTooltip = nil
+		end
+		if IW.After then
+			IW:After(0, run)
+		elseif C_Timer and C_Timer.After then
+			C_Timer.After(0, run)
+		else
+			run()
+		end
+	end)
+end
+
 function Upgrades:InstallTooltipHooks()
+	if self.tooltipHooksInstalled then
+		return
+	end
+	self.tooltipHooksInstalled = true
+
+	-- Primary path when the client routes the tooltip through TooltipDataProcessor.
 	if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType and Enum.TooltipDataType.Item then
 		pcall(TooltipDataProcessor.AddTooltipPostCall, Enum.TooltipDataType.Item, function(tooltip, data)
-			self:PrepareTooltip(tooltip)
-			local itemID = data and (data.id or data.itemID)
-			local link = data and (data.hyperlink or data.itemLink)
-			if itemID then
-				self:AddTooltipLine(tooltip, itemID, link)
-			end
+			Upgrades:AnnotateTooltip(tooltip, data)
 		end)
 	end
-	if GameTooltip and GameTooltip.HookScript then
-		pcall(GameTooltip.HookScript, GameTooltip, "OnTooltipSetItem", function(tooltip)
+
+	-- Combined bag UI on modern Retail often skips TooltipDataProcessor for the
+	-- hovered item. Hook the setters GearMatic/others use so bag blues still flag.
+	local tooltips = { GameTooltip, ItemRefTooltip, ShoppingTooltip1, ShoppingTooltip2 }
+	for _, tooltip in ipairs(tooltips) do
+		if tooltip then
 			self:PrepareTooltip(tooltip)
-			local _, link = tooltip:GetItem()
-			local itemID = link and tonumber(link:match("item:(%d+)"))
-			if itemID then
-				self:AddTooltipLine(tooltip, itemID, link)
+			HookTooltipMethod(tooltip, "SetHyperlink", function(link)
+				return type(link) == "string" and link or nil
+			end)
+			HookTooltipMethod(tooltip, "SetItemByID", function(id)
+				id = IW:Number(id)
+				return id and ("item:" .. tostring(id)) or nil
+			end)
+		end
+	end
+	if GameTooltip then
+		HookTooltipMethod(GameTooltip, "SetBagItem", function(bag, slot)
+			if not (bag and slot and C_Container and C_Container.GetContainerItemLink) then
+				return nil
 			end
+			local ok, link = pcall(C_Container.GetContainerItemLink, bag, slot)
+			return ok and link or nil
+		end)
+		HookTooltipMethod(GameTooltip, "SetInventoryItem", function(unit, slot)
+			if not (unit and slot and GetInventoryItemLink) then
+				return nil
+			end
+			local ok, link = pcall(GetInventoryItemLink, unit, slot)
+			return ok and link or nil
+		end)
+		HookTooltipMethod(GameTooltip, "SetMerchantItem", function(index)
+			if not (index and GetMerchantItemLink) then
+				return nil
+			end
+			local ok, link = pcall(GetMerchantItemLink, index)
+			return ok and link or nil
+		end)
+		HookTooltipMethod(GameTooltip, "SetLootItem", function(slot)
+			if not (slot and GetLootSlotLink) then
+				return nil
+			end
+			local ok, link = pcall(GetLootSlotLink, slot)
+			return ok and link or nil
+		end)
+		HookTooltipMethod(GameTooltip, "SetQuestItem", function(itemType, index)
+			if not (itemType and index and GetQuestItemLink) then
+				return nil
+			end
+			local ok, link = pcall(GetQuestItemLink, itemType, index)
+			return ok and link or nil
+		end)
+		HookTooltipMethod(GameTooltip, "SetQuestLogItem", function(itemType, index)
+			if not (itemType and index and GetQuestLogItemLink) then
+				return nil
+			end
+			local ok, link = pcall(GetQuestLogItemLink, itemType, index)
+			return ok and link or nil
+		end)
+		HookTooltipMethod(GameTooltip, "SetInboxItem", function(index, attachIndex)
+			if not (index and attachIndex and GetInboxItemLink) then
+				return nil
+			end
+			local ok, link = pcall(GetInboxItemLink, index, attachIndex)
+			return ok and link or nil
+		end)
+		HookTooltipMethod(GameTooltip, "SetSendMailItem", function(index)
+			if not (index and GetSendMailItemLink) then
+				return nil
+			end
+			local ok, link = pcall(GetSendMailItemLink, index)
+			return ok and link or nil
+		end)
+		HookTooltipMethod(GameTooltip, "SetTradePlayerItem", function(index)
+			if not (index and GetTradePlayerItemLink) then
+				return nil
+			end
+			local ok, link = pcall(GetTradePlayerItemLink, index)
+			return ok and link or nil
+		end)
+		HookTooltipMethod(GameTooltip, "SetTradeTargetItem", function(index)
+			if not (index and GetTradeTargetItemLink) then
+				return nil
+			end
+			local ok, link = pcall(GetTradeTargetItemLink, index)
+			return ok and link or nil
+		end)
+		HookTooltipMethod(GameTooltip, "SetBuybackItem", function(index)
+			if not (index and GetBuybackItemLink) then
+				return nil
+			end
+			local ok, link = pcall(GetBuybackItemLink, index)
+			return ok and link or nil
 		end)
 	end
 end
@@ -1429,47 +1725,61 @@ IW:RegisterModule(function()
 		if IW.Vendors then
 			IW.Vendors:ScanOpenMerchant()
 		end
-		if IW.UI then
-			IW.UI:Refresh()
+		Upgrades.catalogCacheKey = nil
+		if IW.UI and IW.UI.RefreshForEvent then
+			IW.UI:RefreshForEvent("merchant")
 		end
 	end)
 	IW:On("MERCHANT_UPDATE", function()
 		if IW.Vendors then
 			IW.Vendors:ScanOpenMerchant()
 		end
-		if IW.UI and IW.UI.RefreshGear then
-			IW.UI:RefreshGear()
+		Upgrades.catalogCacheKey = nil
+		if IW.UI and IW.UI.RefreshForEvent then
+			IW.UI:RefreshForEvent("merchant")
 		end
 	end)
 	IW:On("MERCHANT_CLOSED", function()
 		if IW.Vendors then
 			IW.Vendors:ClearLiveMerchant()
 		end
-		if IW.UI and IW.UI.RefreshGear then
-			IW.UI:RefreshGear()
+		Upgrades.catalogCacheKey = nil
+		if IW.UI and IW.UI.RefreshForEvent then
+			IW.UI:RefreshForEvent("merchant")
 		end
 	end)
 	IW:On("AUCTION_HOUSE_SHOW", function()
-		if IW.UI then
-			IW.UI:Refresh()
+		if IW.UI and IW.UI.RefreshForEvent then
+			IW.UI:RefreshForEvent("auction")
 		end
 	end)
-	for _, event in ipairs({ "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", "AUCTION_HOUSE_BROWSE_RESULTS_ADDED", "BAG_UPDATE_DELAYED" }) do
+	for _, event in ipairs({ "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", "AUCTION_HOUSE_BROWSE_RESULTS_ADDED" }) do
 		IW:On(event, function()
-			if IW.UI then
-				IW.UI:Refresh()
+			Upgrades.catalogCacheKey = nil
+			if IW.UI and IW.UI.RefreshForEvent then
+				IW.UI:RefreshForEvent("auction")
 			end
 		end)
 	end
-	IW:On("GET_ITEM_INFO_RECEIVED", function()
+	IW:On("BAG_UPDATE_DELAYED", function()
+		Upgrades.catalogCacheKey = nil
+		if IW.UI and IW.UI.RefreshForEvent then
+			IW.UI:RefreshForEvent("bag")
+		end
+	end)
+	IW:On("GET_ITEM_INFO_RECEIVED", function(_, itemID)
+		if IW.Rules and IW.Rules.InvalidateItemCache then
+			IW.Rules.InvalidateItemCache(itemID)
+		end
+		Upgrades.catalogCacheKey = nil
 		if itemInfoRefreshPending then
 			return
 		end
 		itemInfoRefreshPending = true
 		local function refresh()
 			itemInfoRefreshPending = false
-			if IW.UI then
-				IW.UI:Refresh()
+			if IW.UI and IW.UI.RefreshForEvent then
+				IW.UI:RefreshForEvent("iteminfo")
 			end
 		end
 		if C_Timer and C_Timer.After then

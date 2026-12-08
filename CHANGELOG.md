@@ -12,6 +12,19 @@ Hub chrome matches the site mockups.
 - Overview layout: Active Challenge and Character side by side, Activity Log and Control below. Challenge badge on the Active panel; warnings under Character stats.
 - Challenge picker rows show ruleset logos; **Lock challenge** uses a gold accent CTA.
 - Status HUD and achievement toast restyled to match the site cards.
+- Green Man (require green by 20) yellow-flags from level 10 with no Uncommon equipped — the wowchallenges leaderboard level — instead of waiting until 15. Still red at 20+.
+- **Clad in Emerald:** fill every gear slot with Uncommon in Green Man (shirt and tabard excluded; 2H/ranged waives off-hand).
+- **Potion of Shrouding** (Westfall quest potion) no longer red-flags potion bans — allowed by wowchallenges.
+- Green-by-20 yellow no longer false-fires when Uncommons are equipped (inventory quality API + stable caution text).
+- Bag/compare tooltips mark Rare/Epic as **DISALLOWED** on Green Man. Quality takes the highest of link color, `GetItemQualityByID`, GetItemInfo, and painted name color (early white defaults no longer hide blues as Common upgrades). Bag UI hooks `SetBagItem` and annotates next frame.
+- Removed milestone Emote/Say announce (and `/iw probechat`). Outdoor chat needs a hardware click Blizzard will not let addons fake; toast-only unlocks stay.
+- Rules & Settings retiled: Challenge | Alerts | Interface on top, Custom Rules + Reset below (Display and Appearance merged after Announce left a hole).
+- Performance tune-up: single CheckAll owner on login/level-up, targeted UI refresh for bag/AH/item-info/money, ItemFromLink cache, catalog suggestion memo, cheaper healthstone bag scan.
+- Green-by-20 no longer logs a false red when equipped item links or inventory quality are not ready yet (login/reload/zone). Warning reason no longer embeds the current level.
+- **Minimalist Challenger** only unlocks when inventory quality is live (login greenCount race). A one-time migrate clears a false unlock on this character when a live scan shows more than 3 greens — no Rescan revoke path, no full reset.
+- XP-buff scan no longer flags **Grand Expedition Yak** (and similar): the old `"xp"` substring matched inside “Expedition”.
+- **Journey** tab: locked-run zone path, level marks, and /played for Spotlight exports (no loot/gold clutter). **Minimalist Challenger** still uses greens stamped on level milestones.
+- Site **Spotlight** page: paste Journey JSON for a wowchallenges-style interview draft (names, /played, race/class, path, close calls, advice prompts).
 
 ## [1.2.6] - 2026-12-06
 

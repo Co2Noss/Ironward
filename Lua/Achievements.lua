@@ -73,7 +73,20 @@ Def({
 		return IW:IsProfileLocked() and IW:ProfileKey() == "greenman"
 	end,
 	check = function()
-		return IW.Achievements:ReachedWhileChallenging(40) and (IW.state.greenCount or 0) <= 3
+		-- Prefer the locked-run journey snapshot at/above 40 so later green
+		-- swaps cannot rewrite history. Fall back to live count only when
+		-- inventory quality is ready and no journey milestone exists yet.
+		if not IW.Achievements:ReachedWhileChallenging(40) then
+			return false
+		end
+		local journeyGreens = IW.JourneyGreensAtLevel and IW:JourneyGreensAtLevel(40)
+		if journeyGreens ~= nil then
+			return journeyGreens <= 3
+		end
+		if not IW.state or not IW.state.inventoryQualityReady then
+			return false
+		end
+		return (IW.state.greenCount or 0) <= 3
 	end,
 })
 
@@ -183,6 +196,26 @@ Def({
 	end,
 	check = function()
 		return (IW.state.greenCount or 0) >= 5
+	end,
+})
+
+Def({
+	id = "clad_in_emerald",
+	name = "Clad in Emerald",
+	category = "Green Man",
+	description = "Fill every gear slot with Uncommon items in Green Man (shirt and tabard excluded). Two-hand and ranged weapons waive the off-hand.",
+	points = 25,
+	progress = function()
+		local needed = math.max(1, tonumber(IW.state.greenCoreNeeded) or 16)
+		return math.min(tonumber(IW.state.greenCoreCount) or 0, needed), needed
+	end,
+	eligible = function()
+		return IW:IsProfileLocked() and IW:ProfileKey() == "greenman"
+	end,
+	check = function()
+		local needed = tonumber(IW.state.greenCoreNeeded) or 0
+		local filled = tonumber(IW.state.greenCoreCount) or 0
+		return needed > 0 and filled >= needed
 	end,
 })
 
@@ -591,6 +624,7 @@ local NAMED_ICONS = {
 	true_iron_resolve = true,
 	touch_of_emerald = true,
 	green_thumb = true,
+	clad_in_emerald = true,
 	minimalist_challenger = true,
 	tin_soldier = true,
 	pacifist_path = true,
@@ -696,31 +730,41 @@ function Achievements:Unlock(definition)
 	return true
 end
 
-function Achievements:Announce(definition, options)
-	if not definition then
-		return
+-- One-time cleanup: Minimalist Challenger awarded during the login quality race
+-- (greenCount briefly 0). Clears only this character's false stamp when a live
+-- scan shows more than 3 greens. Not a general revoke path.
+function Achievements:RepairFalseMinimalist()
+	if not IW.db or not IW.charDB or not IW:IsProfileLocked() then
+		return false
 	end
-	local settings = IW.db and IW.db.settings
-	if not settings then
-		return
+	IW.charDB.flags = IW.charDB.flags or {}
+	if IW.charDB.flags.repairedMinimalistRace then
+		return false
 	end
-	local emoteOn = settings.announceEmote ~= false
-	if not (emoteOn or settings.announceChat) then
-		return
+	if not IW.state or not IW.state.inventoryQualityReady then
+		return false
 	end
-	local challenge = IW:CurrentProfile()
-	local challengeName = challenge and challenge.name or "challenge"
-	-- Per-challenge raid target icon ({triangle}, {skull}, …); UTF-8 emoji does not render in chat.
-	local marker = (challenge and challenge.announceMarker) or "{skull}"
-	local achievement = tostring(definition.name or "Achievement")
-	local ladderLevel = type(definition.id) == "string" and definition.id:match("^ladder_[%w]+_(%d+)$")
-	local line
-	if ladderLevel then
-		line = string.format("Ironward%s: I hit level %s on a %s character!", marker, ladderLevel, challengeName)
-	else
-		line = string.format("Ironward%s: I earned %s on my %s run!", marker, achievement, challengeName)
+	if (IW.state.greenCount or 0) <= 3 then
+		return false
 	end
-	IW:Announce(line, options)
+	local record = IW.db.achievements and IW.db.achievements.minimalist_challenger
+	if type(record) ~= "table" then
+		IW.charDB.flags.repairedMinimalistRace = true
+		return false
+	end
+	local me = (UnitName and UnitName("player")) or nil
+	local realm = (GetRealmName and GetRealmName()) or nil
+	if record.character and me and record.character ~= me then
+		return false
+	end
+	if record.realm and realm and record.realm ~= realm then
+		return false
+	end
+	IW.db.achievements.minimalist_challenger = nil
+	IW.charDB.flags.repairedMinimalistRace = true
+	IW:AddLog("yellow", "Achievement corrected: Minimalist Challenger",
+		"Removed a false unlock from a login gear-quality race. You have more than 3 greens equipped.")
+	return true
 end
 
 function Achievements:Update()

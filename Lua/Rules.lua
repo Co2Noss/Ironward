@@ -119,9 +119,19 @@ local WEAPON_OK = {
 	},
 }
 
-local XP_BUFFS = {
-	"experience", "heirloom", "darkmoon", "garrison",
-	"wisdom", "enlightenment", "monk", "xp",
+-- Substrings must not match unrelated names (e.g. "xp" hit "Expedition" on
+-- Grand Expedition Yak; "monk" flagged class auras). Prefer whole tokens.
+local XP_BUFF_PATTERNS = {
+	"experience",
+	"heirloom",
+	"darkmoon",
+	"garrison",
+	"enlightenment",
+	"bonus experience",
+	"xp bonus",
+	"xp gain",
+	"+% experience",
+	"recruit a friend",
 }
 
 local function IsClassSpell(spellID)
@@ -175,6 +185,110 @@ local function ParseLink(link)
 		tonumber(gem3) or 0, tonumber(gem4) or 0
 end
 
+-- Hyperlink color → Enum.ItemQuality. Used when GetItemInfo has not cached
+-- quality yet (otherwise blues can look Common and slip past Green Man).
+local QUALITY_FROM_LINK_COLOR = {
+	["9d9d9d"] = 0, -- Poor
+	["ffffff"] = 1, -- Common
+	["1eff00"] = 2, -- Uncommon
+	["0070dd"] = 3, -- Rare
+	["a335ee"] = 4, -- Epic
+	["ff8000"] = 5, -- Legendary
+	["e6cc80"] = 6, -- Artifact
+	["00ccff"] = 7, -- Heirloom
+}
+
+local function QualityFromLink(link)
+	if type(link) ~= "string" then
+		return nil
+	end
+	local hex = link:match("|cff(%x%x%x%x%x%x)|Hitem:")
+	if not hex then
+		hex = link:match("|c%x%x(%x%x%x%x%x%x)|Hitem:")
+	end
+	if not hex then
+		return nil
+	end
+	return QUALITY_FROM_LINK_COLOR[string.lower(hex)]
+end
+
+Rules.QualityFromLink = QualityFromLink
+
+local function ResolveItemQuality(link, itemID, reported)
+	-- Highest signal wins. Colorless bag links and stale Common cache values
+	-- must not hide Rare/Epic under Green Man.
+	local best
+	local function consider(value)
+		local quality = IW:Number(value)
+		if quality ~= nil and (not best or quality > best) then
+			best = quality
+		end
+	end
+	consider(QualityFromLink(link))
+	if itemID and C_Item and C_Item.GetItemQualityByID then
+		local ok, value = pcall(C_Item.GetItemQualityByID, itemID)
+		if ok then
+			consider(value)
+		end
+	end
+	consider(reported)
+	-- Last resort only: treat unresolved as Common so white gear still scans.
+	return best or 1
+end
+
+-- Shared by gear scans and tooltip annotation.
+function Rules.ResolveQuality(link, itemID, reported)
+	return ResolveItemQuality(link, itemID, reported)
+end
+
+-- ItemFromLink cache: callers often mutate quality, so returns are shallow copies.
+local itemCache = {}
+local itemCacheOrder = {}
+local ITEM_CACHE_MAX = 256
+
+local function ShallowCopyItem(info)
+	local copy = {}
+	for key, value in pairs(info) do
+		copy[key] = value
+	end
+	return copy
+end
+
+local function ItemCacheStore(link, info)
+	if type(link) ~= "string" or type(info) ~= "table" or itemCache[link] then
+		return
+	end
+	itemCache[link] = info
+	itemCacheOrder[#itemCacheOrder + 1] = link
+	while #itemCacheOrder > ITEM_CACHE_MAX do
+		local old = table.remove(itemCacheOrder, 1)
+		itemCache[old] = nil
+	end
+end
+
+function Rules.ClearItemCache()
+	itemCache = {}
+	itemCacheOrder = {}
+end
+
+function Rules.InvalidateItemCache(itemID)
+	itemID = tonumber(itemID)
+	if not itemID then
+		Rules.ClearItemCache()
+		return
+	end
+	local keep = {}
+	for _, link in ipairs(itemCacheOrder) do
+		local id = tonumber(link:match("item:(%d+)"))
+		if id == itemID then
+			itemCache[link] = nil
+		elseif itemCache[link] then
+			keep[#keep + 1] = link
+		end
+	end
+	itemCacheOrder = keep
+end
+
 local function ReadItemStats(link)
 	if not link or not GetItemStats then
 		return nil, false
@@ -214,6 +328,10 @@ end
 local function ItemFromLink(link)
 	if type(link) ~= "string" then
 		return nil
+	end
+	local cached = itemCache[link]
+	if cached then
+		return ShallowCopyItem(cached)
 	end
 	local id = tonumber(link:match("item:(%d+)"))
 	local name, quality, itemLevel, reqLevel, classID, subclassID, equipLoc, icon
@@ -303,11 +421,11 @@ local function ItemFromLink(link)
 	if scaled and resolvedLevel > 0 and resolvedLevel == displayIlvl then
 		resolvedLevel = 0
 	end
-	return {
+	local info = {
 		id = id,
 		link = link,
 		name = IW:Text(name) or ("Item " .. tostring(id)),
-		quality = IW:Number(quality) or 1,
+		quality = ResolveItemQuality(link, id, quality),
 		ilvl = displayIlvl,
 		tupleIlvl = tupleIlvl,
 		reqLevel = resolvedLevel,
@@ -324,6 +442,8 @@ local function ItemFromLink(link)
 		hasGem = hasGem,
 		hasSocket = hasSocket,
 	}
+	ItemCacheStore(link, info)
+	return ShallowCopyItem(info)
 end
 
 Rules.ItemFromLink = ItemFromLink
@@ -433,6 +553,28 @@ local function CosmeticQualityAllowed(slotId, quality)
 	return false
 end
 
+local function IsTwoHandedEquip(equipLoc)
+	return equipLoc == "INVTYPE_2HWEAPON"
+		or equipLoc == "INVTYPE_RANGED"
+		or equipLoc == "INVTYPE_RANGEDRIGHT"
+end
+
+-- Equipped quality without waiting on GetItemInfo cache. ItemFromLink can
+-- default an unresolved quality to Common (1), which falsely trips green-by-20.
+-- Second return is true when GetInventoryItemQuality answered (login-ready).
+local function EquippedQuality(slotId, fallback)
+	if GetInventoryItemQuality then
+		local ok, quality = pcall(GetInventoryItemQuality, "player", slotId)
+		if ok and quality ~= nil then
+			local value = IW:Number(quality)
+			if value ~= nil then
+				return value, true
+			end
+		end
+	end
+	return IW:Number(fallback), false
+end
+
 function Rules:ScanGear()
 	if not IW.initialized or not IW.charDB then
 		return
@@ -442,6 +584,16 @@ function Rules:ScanGear()
 	local isGreenMan = IW:ProfileKey() == "greenman"
 	local keep = {}
 	local greenCount, allowedCount = 0, 0
+	-- Links successfully parsed this pass. Zero means inventory is not ready yet
+	-- (zoning/reload) — do not treat that as "no greens equipped".
+	local equippedParsed = 0
+	-- Live inventory-quality API reads. On login, links can parse while this API
+	-- still returns nil and ItemFromLink defaults to Common → false green-by-20.
+	local inventoryQualityReads = 0
+	-- Core slots only (shirt/tabard excluded). Off hand is waived for 2H/ranged.
+	local greenCoreCount, greenCoreNeeded = 0, 0
+	local mainHandEquipLoc
+	local offHandGreen = false
 	local weakest
 	local state = {
 		illegalSlots = {},
@@ -452,6 +604,20 @@ function Rules:ScanGear()
 		local ilvl = info and info.ilvl or 0
 		IW.state.itemLevels[slot.id] = ilvl
 		if info then
+			equippedParsed = equippedParsed + 1
+			local quality, fromInventory = EquippedQuality(slot.id, nil)
+			if fromInventory then
+				inventoryQualityReads = inventoryQualityReads + 1
+			end
+			if quality == nil then
+				quality = QualityFromLink(link)
+			end
+			if quality == nil then
+				quality = IW:Number(info.quality)
+			end
+			if quality ~= nil then
+				info.quality = quality
+			end
 			if info.quality <= 1 then
 				allowedCount = allowedCount + 1
 			end
@@ -469,6 +635,17 @@ function Rules:ScanGear()
 				weakest = { slot = slot.id, name = slot.name, ilvl = ilvl }
 			end
 			if slot.core then
+				if slot.id == 16 then
+					mainHandEquipLoc = info.equipLoc
+				end
+				if slot.id == 17 then
+					offHandGreen = info.quality == 2
+				else
+					greenCoreNeeded = greenCoreNeeded + 1
+					if info.quality == 2 then
+						greenCoreCount = greenCoreCount + 1
+					end
+				end
 				local usable, reason = ClassCanUse(info)
 				if not usable and reason then
 					AddGearWarning(slot.id, info, "class", "DISALLOWED: " .. reason, keep, state)
@@ -494,14 +671,28 @@ function Rules:ScanGear()
 					keep, state)
 			end
 		elseif slot.core then
+			if slot.id ~= 17 then
+				greenCoreNeeded = greenCoreNeeded + 1
+			end
 			if not weakest or weakest.ilvl > 0 then
 				weakest = { slot = slot.id, name = slot.name, ilvl = 0 }
 			end
 		end
 	end
+	if not IsTwoHandedEquip(mainHandEquipLoc) then
+		greenCoreNeeded = greenCoreNeeded + 1
+		if offHandGreen then
+			greenCoreCount = greenCoreCount + 1
+		end
+	end
 	IW.state.greenCount = greenCount
+	IW.state.greenCoreCount = greenCoreCount
+	IW.state.greenCoreNeeded = greenCoreNeeded
 	IW.state.allowedCount = allowedCount
 	IW.state.weakestSlot = weakest
+	-- Achievements (Minimalist Challenger) must not trust greenCount until this
+	-- is true — otherwise login defaults look like zero greens.
+	IW.state.inventoryQualityReady = inventoryQualityReads > 0
 	local illegal = 0
 	for _ in pairs(state.illegalSlots) do
 		illegal = illegal + 1
@@ -510,14 +701,21 @@ function Rules:ScanGear()
 	IW.state.level = level
 	IW.state.scanned = true
 	IW:ClearWarnings("gear:", keep)
+	-- From level 10 (leaderboard eligibility) warn yellow until a green is
+	-- equipped; at 20+ it is a hard red fail for Green Man / requireGreenBy20.
+	-- Skip until inventory quality is live: login can parse links while quality
+	-- still defaults to Common, which logged false reds (level 33, 15 greens).
 	if IW:Allowed("requireGreenBy20") then
-		if level >= 15 and greenCount == 0 then
+		if level >= 10 and greenCount == 0 and equippedParsed > 0 and inventoryQualityReads > 0 then
 			local severity = level >= 20 and "red" or "yellow"
 			IW:Warn("level:green", severity,
-				"No green item equipped at level " .. level .. ". Equip one before level 20.",
+				"No green item equipped. Equip one before level 20.",
 				"Green Man requires at least one Uncommon item before level 20.")
-		else
+		elseif greenCount > 0 or level < 10 then
 			IW:ClearWarning("level:green", true)
+		elseif equippedParsed > 0 and inventoryQualityReads == 0 and not IW.lockEval then
+			-- Qualities not ready yet — rescan shortly; do not banner/log.
+			self:QueueScan()
 		end
 	else
 		IW:ClearWarning("level:green", true)
@@ -528,8 +726,13 @@ function Rules:ScanGear()
 	if IW.Upgrades and not IW.lockEval then
 		IW.Upgrades:CheckEquipped()
 	end
+	-- Do not award gear-gated achievements until inventory quality is live.
+	-- Early login passes report greenCount 0 and falsely unlocked Minimalist.
 	if IW.Achievements and not IW.lockEval then
-		IW.Achievements:Update()
+		if inventoryQualityReads > 0 then
+			IW.Achievements:RepairFalseMinimalist()
+			IW.Achievements:Update()
+		end
 	end
 	if not IW.lockEval then
 		IW:UpdateUI()
@@ -637,6 +840,29 @@ local function HealthstoneAllowed()
 	return IW:Allowed("teamHealthstone") and PartyHasWarlock()
 end
 
+-- Quest consumables wowchallenges allows even when potions are banned.
+-- Potion of Shrouding (item 58112 / spell 79528) is required for Westfall
+-- "Secrets of the Tower" and does not violate Green Man.
+local ALLOWED_QUEST_POTION_SPELLS = {
+	[79528] = true,
+}
+local ALLOWED_QUEST_POTIONS = {
+	["potion of shrouding"] = true,
+}
+
+local function IsAllowedQuestPotion(name, spellID)
+	spellID = tonumber(spellID)
+	if spellID and ALLOWED_QUEST_POTION_SPELLS[spellID] then
+		return true
+	end
+	local lower = string.lower(tostring(name or ""))
+	if ALLOWED_QUEST_POTIONS[lower] then
+		return true
+	end
+	-- Loose match for rank/quality variants of the same quest potion.
+	return lower:find("potion of shrouding", 1, true) ~= nil
+end
+
 local function BuffReason(name, spellID)
 	local lower = string.lower(tostring(name or ""))
 	if lower:find("healthstone", 1, true) then
@@ -653,7 +879,7 @@ local function BuffReason(name, spellID)
 		return "Flasks and elixirs are not allowed by this profile."
 	end
 	if lower:find("potion", 1, true) then
-		if IW:Allowed("allowPotions") or IsClassSpell(spellID) then
+		if IW:Allowed("allowPotions") or IsClassSpell(spellID) or IsAllowedQuestPotion(name, spellID) then
 			return nil
 		end
 		return "Potions are not allowed by this profile."
@@ -664,10 +890,14 @@ local function BuffReason(name, spellID)
 		end
 		return "Food and Well Fed buffs are not allowed by this profile."
 	end
-	for _, pattern in ipairs(XP_BUFFS) do
+	for _, pattern in ipairs(XP_BUFF_PATTERNS) do
 		if lower:find(pattern, 1, true) then
 			return "Experience buffs and heirloom-like boosts are not allowed."
 		end
+	end
+	-- Standalone "xp" / "wisdom" only as their own word (not inside Expedition, etc.).
+	if lower:find("%f[%w]xp%f[%W]") or lower:find("%f[%w]wisdom%f[%W]") then
+		return "Experience buffs and heirloom-like boosts are not allowed."
 	end
 	if lower:find("external", 1, true) then
 		-- Team presets allow party buffs (Blessing of Kings, etc.).
@@ -736,6 +966,34 @@ function Rules:QueueBuffScan()
 	end)
 end
 
+-- Common Healthstone item IDs. Name match covers ranks not listed yet.
+local HEALTHSTONE_IDS = {
+	[5512] = true, [19008] = true, [19009] = true, [19010] = true, [19011] = true,
+	[19012] = true, [19013] = true, [22103] = true, [22104] = true, [22105] = true,
+	[36889] = true, [36890] = true, [36891] = true, [36892] = true, [36893] = true,
+	[36894] = true,
+}
+
+local function LinkIsHealthstone(link)
+	if type(link) ~= "string" then
+		return false
+	end
+	local id = tonumber(link:match("item:(%d+)"))
+	if not id then
+		return false
+	end
+	if HEALTHSTONE_IDS[id] then
+		return true
+	end
+	if C_Item and C_Item.GetItemNameByID then
+		local ok, name = pcall(C_Item.GetItemNameByID, id)
+		if ok and type(name) == "string" and name:lower():find("healthstone", 1, true) then
+			return true
+		end
+	end
+	return false
+end
+
 function Rules:CheckHealthstone()
 	if not IW.initialized or not IW.charDB then
 		return
@@ -745,30 +1003,27 @@ function Rules:CheckHealthstone()
 		return
 	end
 	local found = false
-	if C_Container and C_Container.GetContainerNumSlots and C_Container.GetContainerItemLink then
+	local function scanBag(getSlots, getLink)
 		for bag = 0, 4 do
-			local ok, count = pcall(C_Container.GetContainerNumSlots, bag)
+			if found then
+				return
+			end
+			local ok, count = pcall(getSlots, bag)
 			if ok and tonumber(count) then
 				for slot = 1, tonumber(count) do
-					local link = C_Container.GetContainerItemLink(bag, slot)
-					local info = link and ItemFromLink(link)
-					if info and tostring(info.name):lower():find("healthstone", 1, true) then
+					local linkOk, link = pcall(getLink, bag, slot)
+					if linkOk and link and LinkIsHealthstone(link) then
 						found = true
+						return
 					end
 				end
 			end
 		end
+	end
+	if C_Container and C_Container.GetContainerNumSlots and C_Container.GetContainerItemLink then
+		scanBag(C_Container.GetContainerNumSlots, C_Container.GetContainerItemLink)
 	elseif GetContainerNumSlots and GetContainerItemLink then
-		for bag = 0, 4 do
-			local count = GetContainerNumSlots(bag)
-			for slot = 1, tonumber(count) or 0 do
-				local link = GetContainerItemLink(bag, slot)
-				local info = link and ItemFromLink(link)
-				if info and tostring(info.name):lower():find("healthstone", 1, true) then
-					found = true
-				end
-			end
-		end
+		scanBag(GetContainerNumSlots, GetContainerItemLink)
 	end
 	if found then
 		IW:Warn("healthstone", "red", "Healthstone carried while not a Warlock.", "This profile does not allow Healthstones.")
@@ -847,6 +1102,10 @@ function Rules:CheckCloseCall()
 	if not inCombat then
 		return
 	end
+	-- Already latched this fight — skip Achievements:Update spam while low.
+	if IW.state.closeCall then
+		return
+	end
 	local low = false
 	-- UnitHealth is secret in 12.x combat. LowHealthFrame's visibility is a
 	-- supported, non-secret signal, but it fires at Blizzard's low-health
@@ -899,10 +1158,14 @@ function Rules:Spellcast(unit, castGUID, spellID)
 			IW:Warn("spell:consumable", "red", (name ~= "" and name or "Consumable") .. " used: flasks and elixirs are not allowed.", "A flask or elixir was used.")
 		end
 	elseif lower:find("potion", 1, true) then
+		local safeSpellID = IW:Number(spellID)
+		if IsAllowedQuestPotion(name, safeSpellID) then
+			-- Quest potions (e.g. Potion of Shrouding) are allowed by wowchallenges.
+			return
+		end
 		IW.state.usedPotion = true
 		IW.state.closeCall = false
 		IW.state.closeCallSurvived = false
-		local safeSpellID = IW:Number(spellID)
 		if not IW:Allowed("allowPotions") and not IsClassSpell(safeSpellID) then
 			IW:Warn("spell:consumable", "red", (name ~= "" and name or "Consumable") .. " used: potions are not allowed.", "A potion was used.")
 		end
@@ -1088,21 +1351,26 @@ end
 
 IW:RegisterModule(function()
 	IW:On("PLAYER_ENTERING_WORLD", function()
+		Rules.ClearItemCache()
 		Rules:CheckAll()
 	end)
 	IW:On("PLAYER_EQUIPMENT_CHANGED", function()
 		Rules:QueueScan()
 	end)
-	IW:On("BAG_UPDATE", function()
-		Rules:QueueScan()
-		Rules:CheckHealthstone()
-	end)
+	-- Combined bag UI fires both UPDATE and DELAYED; one delayed pass is enough.
 	IW:On("BAG_UPDATE_DELAYED", function()
 		Rules:QueueScan()
 		Rules:CheckHealthstone()
+		if IW.Upgrades then
+			IW.Upgrades.bagRevision = (IW.Upgrades.bagRevision or 0) + 1
+		end
 	end)
 	IW:On("PLAYER_LEVEL_UP", function()
-		Rules:QueueScan()
+		-- Full rules pass (not just gear): Core no longer CheckAlls on level-up.
+		Rules:CheckAll()
+	end)
+	IW:On("GET_ITEM_INFO_RECEIVED", function(_, itemID)
+		Rules.InvalidateItemCache(itemID)
 	end)
 	IW:On("UNIT_AURA", function(_, unit)
 		if unit == "player" then
@@ -1170,8 +1438,8 @@ IW:RegisterModule(function()
 		Rules:QueueActivityCheck()
 	end)
 	IW:On("PLAYER_MONEY", function()
-		if IW.UI then
-			IW.UI:Refresh()
+		if IW.UI and IW.UI.RefreshForEvent then
+			IW.UI:RefreshForEvent("money")
 		end
 	end)
 	-- Patch 12.0 removed addon access to the combat log: registering

@@ -29,11 +29,6 @@ IW.DB_DEFAULTS = {
 		banner = true,
 		chatAlerts = false,
 		theme = "ironward",
-		announceChat = false,
-		-- Emote/Say only fire from the settings Test announce click. Blizzard
-		-- blocks SendChatMessage from login/scan/level-up (no hardware event),
-		-- and guild chat is not available to addons here.
-		announceEmote = true,
 		auctionator = true,
 		showMinimap = true,
 		showHud = true,
@@ -54,6 +49,9 @@ IW.DB_DEFAULTS = {
 IW.CHAR_DEFAULTS = {
 	profile = "ironman",
 	log = {},
+	journey = {},
+	journeyZone = "",
+	journeyStarted = false,
 	wishlist = {},
 	history = {},
 	flags = {},
@@ -83,6 +81,8 @@ IW.CHAR_DEFAULTS = {
 		pvpKills = 0,
 		questTurnIns = 0,
 		warnings = 0,
+		playedTotal = 0,
+		playedLevel = 0,
 	},
 	hudPoint = { "TOP", "TOP", 0, -160 },
 }
@@ -91,6 +91,8 @@ IW.state = {
 	level = 1,
 	scanned = false,
 	greenCount = 0,
+	greenCoreCount = 0,
+	greenCoreNeeded = 0,
 	allowedCount = 0,
 	illegalCount = 0,
 	weakestSlot = nil,
@@ -304,6 +306,68 @@ function IW:PlayerClass()
 	return "UNKNOWN"
 end
 
+function IW:PlayerClassName()
+	if UnitClass then
+		local ok, className = pcall(UnitClass, "player")
+		if ok and type(className) == "string" and className ~= "" then
+			return className
+		end
+	end
+	return self:PlayerClass()
+end
+
+-- Active talent specialization (Retail). Returns localized name + index/id.
+function IW:PlayerSpec()
+	local index
+	if C_SpecializationInfo and C_SpecializationInfo.GetSpecialization then
+		local ok, value = pcall(C_SpecializationInfo.GetSpecialization)
+		if ok then
+			index = tonumber(value)
+		end
+	end
+	if not index and GetSpecialization then
+		local ok, value = pcall(GetSpecialization)
+		if ok then
+			index = tonumber(value)
+		end
+	end
+	if not index or index < 1 then
+		return nil
+	end
+	local id, name, role
+	local function applySpecInfo(a, b, c, d, e)
+		if type(a) == "table" then
+			id = a.id or a.ID or a.specID
+			name = a.name or a.Name
+			role = a.role or a.Role
+			return
+		end
+		id, name, role = a, b, e or c
+	end
+	if C_SpecializationInfo and C_SpecializationInfo.GetSpecializationInfo then
+		local ok, a, b, c, d, e = pcall(C_SpecializationInfo.GetSpecializationInfo, index)
+		if ok then
+			applySpecInfo(a, b, c, d, e)
+		end
+	end
+	if (not name or name == "") and GetSpecializationInfo then
+		local ok, a, b, c, d, e = pcall(GetSpecializationInfo, index)
+		if ok then
+			applySpecInfo(a, b, c, d, e)
+		end
+	end
+	name = self:Text(name)
+	if not name or name == "" then
+		return nil
+	end
+	return {
+		index = index,
+		id = tonumber(id),
+		name = name,
+		role = self:Text(role),
+	}
+end
+
 function IW:PlayerLevel()
 	local level = UnitLevel and UnitLevel("player")
 	return math.max(1, self:Number(level) or 1)
@@ -491,6 +555,530 @@ function IW:AddLog(severity, message, reason)
 	end
 end
 
+IW.JOURNEY_MAX = 300
+
+function IW:PlayerMoney()
+	if GetMoney then
+		return self:Number(GetMoney()) or 0
+	end
+	return 0
+end
+
+function IW:CurrentZoneName()
+	if GetZoneText then
+		local ok, zone = pcall(GetZoneText)
+		local text = ok and self:Text(zone) or nil
+		if text and text ~= "" then
+			return text
+		end
+	end
+	if GetRealZoneText then
+		local ok, zone = pcall(GetRealZoneText)
+		local text = ok and self:Text(zone) or nil
+		if text and text ~= "" then
+			return text
+		end
+	end
+	return nil
+end
+
+-- Challenge journey milestones (equip, level, quests, zone, gold). Locked runs only.
+function IW:RecordJourney(kind, note, extra)
+	if not self.charDB or not self:IsProfileLocked() then
+		return nil
+	end
+	kind = tostring(kind or "note")
+	extra = type(extra) == "table" and extra or {}
+	self.charDB.journey = self.charDB.journey or {}
+	local greens = extra.greens
+	if greens == nil then
+		greens = (self.state and self.state.greenCount) or 0
+	end
+	local entry = {
+		t = (date and date("%m/%d %H:%M")) or "?",
+		at = self:Now(),
+		kind = kind,
+		note = self:Text(note) or "",
+		level = tonumber(extra.level) or self:PlayerLevel() or 1,
+		greens = tonumber(greens) or 0,
+		gold = tonumber(extra.gold) or self:PlayerMoney(),
+		zone = self:Text(extra.zone) or self:CurrentZoneName() or "",
+		quests = tonumber(extra.quests) or tonumber(self.charDB.stats and self.charDB.stats.questTurnIns) or 0,
+		profile = self:ProfileKey(),
+	}
+	if extra.slot then
+		entry.slot = tostring(extra.slot)
+	end
+	if extra.itemID then
+		entry.itemID = tonumber(extra.itemID)
+	end
+	if extra.link then
+		entry.link = tostring(extra.link)
+	end
+	if extra.quality ~= nil then
+		entry.quality = tonumber(extra.quality)
+	end
+	table.insert(self.charDB.journey, 1, entry)
+	while #self.charDB.journey > (self.JOURNEY_MAX or 300) do
+		table.remove(self.charDB.journey)
+	end
+	return entry
+end
+
+-- Spotlight journey only tracks lock / zone path / level marks.
+-- Greens are still stamped on level entries for Minimalist Challenger.
+function IW:EnsureJourneyStart(force)
+	if not self.charDB or not self:IsProfileLocked() then
+		return
+	end
+	self.charDB.journey = self.charDB.journey or {}
+	if self.charDB.journeyStarted and not force then
+		if #self.charDB.journey == 0 then
+			self:RecordJourney("start", "Challenge locked", {
+				zone = self.charDB.journeyZone or self:CurrentZoneName() or "",
+			})
+		end
+		return
+	end
+	self.charDB.journeyStarted = true
+	self.charDB.journeyZone = self:CurrentZoneName() or ""
+	if #self.charDB.journey == 0 or force then
+		self:RecordJourney("start", "Challenge locked", {
+			zone = self.charDB.journeyZone,
+		})
+	end
+end
+
+function IW:SyncJourneyZone()
+	if not self.charDB or not self:IsProfileLocked() then
+		return
+	end
+	local zone = self:CurrentZoneName()
+	if not zone or zone == "" then
+		return
+	end
+	local prev = self:Text(self.charDB.journeyZone) or ""
+	if prev == zone then
+		return
+	end
+	self.charDB.journeyZone = zone
+	self:EnsureJourneyStart()
+	self:RecordJourney("zone", zone, { zone = zone })
+end
+
+function IW:RecordJourneyLevel(level)
+	if not self.charDB or not self:IsProfileLocked() then
+		return
+	end
+	level = tonumber(level) or self:PlayerLevel() or 1
+	self:EnsureJourneyStart()
+	self:RecordJourney("level", ("Reached level %d"):format(level), {
+		level = level,
+	})
+end
+
+-- Earliest locked-run snapshot of uncommon+ gear count at/above level.
+function IW:JourneyGreensAtLevel(level)
+	level = tonumber(level) or 0
+	if not self.charDB or type(self.charDB.journey) ~= "table" then
+		return nil
+	end
+	local best
+	for i = #self.charDB.journey, 1, -1 do
+		local e = self.charDB.journey[i]
+		if e and (tonumber(e.level) or 0) >= level then
+			best = tonumber(e.greens)
+			break
+		end
+	end
+	return best
+end
+
+function IW:PlayerRace()
+	if UnitRace then
+		local ok, raceName, raceFile = pcall(UnitRace, "player")
+		if ok then
+			return self:Text(raceName) or self:Text(raceFile) or "Unknown"
+		end
+	end
+	return "Unknown"
+end
+
+function IW:PlayerFaction()
+	if UnitFactionGroup then
+		local ok, faction = pcall(UnitFactionGroup, "player")
+		if ok then
+			return self:Text(faction) or "Unknown"
+		end
+	end
+	return "Unknown"
+end
+
+function IW:FormatPlayed(seconds)
+	seconds = math.max(0, math.floor(tonumber(seconds) or 0))
+	local days = math.floor(seconds / 86400)
+	local hours = math.floor((seconds % 86400) / 3600)
+	local minutes = math.floor((seconds % 3600) / 60)
+	local secs = seconds % 60
+	if days > 0 then
+		return ("%d day%s, %d hours, %d minutes, %d seconds"):format(
+			days, days == 1 and "" or "s", hours, minutes, secs)
+	end
+	if hours > 0 then
+		return ("%d hours, %d minutes, %d seconds"):format(hours, minutes, secs)
+	end
+	return ("%d minutes, %d seconds"):format(minutes, secs)
+end
+
+function IW:RequestPlayedTime()
+	if RequestTimePlayed then
+		pcall(RequestTimePlayed)
+	end
+end
+
+-- Unique zones in chronological order (oldest first).
+function IW:JourneyZonePath()
+	local entries = self.charDB and self.charDB.journey or {}
+	local path, seen = {}, {}
+	for i = #entries, 1, -1 do
+		local zone = self:Text(entries[i] and entries[i].zone)
+		if zone and zone ~= "" and not seen[zone] then
+			seen[zone] = true
+			path[#path + 1] = zone
+		end
+	end
+	return path
+end
+
+function IW:JourneyLevelMarks()
+	local entries = self.charDB and self.charDB.journey or {}
+	local marks, seen = {}, {}
+	for i = #entries, 1, -1 do
+		local e = entries[i]
+		local level = tonumber(e and e.level)
+		if e and e.kind == "level" and level and not seen[level] then
+			seen[level] = true
+			marks[#marks + 1] = {
+				level = level,
+				zone = self:Text(e.zone) or "",
+				t = e.t,
+			}
+		end
+	end
+	return marks
+end
+
+local function JsonEscape(text)
+	text = tostring(text or "")
+	text = text:gsub("\\", "\\\\")
+	text = text:gsub('"', '\\"')
+	text = text:gsub("\n", "\\n")
+	text = text:gsub("\r", "\\r")
+	text = text:gsub("\t", "\\t")
+	return text
+end
+
+function IW:JsonEncode(value)
+	local kind = type(value)
+	if value == nil then
+		return "null"
+	end
+	if kind == "boolean" then
+		return value and "true" or "false"
+	end
+	if kind == "number" then
+		if value ~= value or value == math.huge or value == -math.huge then
+			return "null"
+		end
+		return tostring(value)
+	end
+	if kind == "string" then
+		return '"' .. JsonEscape(value) .. '"'
+	end
+	if kind ~= "table" then
+		return "null"
+	end
+	local n = #value
+	local count = 0
+	local array = true
+	for key in pairs(value) do
+		count = count + 1
+		if type(key) ~= "number" or key < 1 or key > n or key % 1 ~= 0 then
+			array = false
+		end
+	end
+	if array and (count == 0 or count == n) then
+		local parts = {}
+		for i = 1, n do
+			parts[i] = self:JsonEncode(value[i])
+		end
+		return "[" .. table.concat(parts, ",") .. "]"
+	end
+	local parts = {}
+	for key, inner in pairs(value) do
+		if type(key) == "string" or type(key) == "number" then
+			parts[#parts + 1] = '"' .. JsonEscape(tostring(key)) .. '":' .. self:JsonEncode(inner)
+		end
+	end
+	table.sort(parts)
+	return "{" .. table.concat(parts, ",") .. "}"
+end
+
+local function JourneyStoryKind(kind)
+	kind = tostring(kind or "")
+	return kind == "start" or kind == "zone" or kind == "level"
+end
+
+local function JourneySkipLogMessage(message)
+	message = tostring(message or "")
+	if message == "" then
+		return true
+	end
+	if message:find("^Challenge locked", 1, true)
+		or message:find("^Challenge changed", 1, true)
+		or message:find("^Death recorded", 1, true)
+		or message:find("^Cannot lock", 1, true)
+		or message:find("^Removed a false unlock", 1, true)
+	then
+		return true
+	end
+	return false
+end
+
+-- Group activity-log warning fires for Spotlight close-call detail.
+function IW:JourneyWarningSummary()
+	local stats = self.charDB and self.charDB.stats or {}
+	local log = self.charDB and self.charDB.log or {}
+	local byMessage = {}
+	local order = {}
+	local logged = 0
+	-- Walk oldest → newest so firstSeen stays chronological.
+	for i = #log, 1, -1 do
+		local entry = log[i]
+		if entry and (entry.severity == "red" or entry.severity == "yellow") and not JourneySkipLogMessage(entry.message) then
+			logged = logged + 1
+			local message = tostring(entry.message or "")
+			local bucket = byMessage[message]
+			if not bucket then
+				bucket = {
+					message = message,
+					reason = tostring(entry.reason or ""),
+					severity = entry.severity,
+					count = 0,
+					firstSeen = entry.t,
+					lastSeen = entry.t,
+				}
+				byMessage[message] = bucket
+				order[#order + 1] = message
+			end
+			bucket.count = bucket.count + 1
+			bucket.lastSeen = entry.t or bucket.lastSeen
+			if entry.severity == "red" then
+				bucket.severity = "red"
+			end
+			if entry.reason and entry.reason ~= "" then
+				bucket.reason = tostring(entry.reason)
+			end
+		end
+	end
+	local events = {}
+	for _, message in ipairs(order) do
+		events[#events + 1] = byMessage[message]
+	end
+	table.sort(events, function(a, b)
+		if a.severity ~= b.severity then
+			return a.severity == "red"
+		end
+		if a.count ~= b.count then
+			return a.count > b.count
+		end
+		return (a.message or "") < (b.message or "")
+	end)
+	local active = {}
+	for _, warning in ipairs(self:GetWarnings()) do
+		active[#active + 1] = {
+			severity = warning.severity,
+			message = warning.message,
+			reason = warning.reason,
+			key = warning.key,
+		}
+	end
+	return {
+		total = tonumber(stats.warnings) or logged,
+		logged = logged,
+		unique = #events,
+		events = events,
+		active = active,
+	}
+end
+
+-- Structured dump for the site spotlight builder (co2noss.github.io/Ironward/#story).
+-- Matches the interview doc: identity, /played, path, levels, deaths — not loot/gold/gear.
+function IW:BuildJourneyExport()
+	local stats = self.charDB and self.charDB.stats or {}
+	local profile = self:CurrentProfile()
+	local name = (UnitName and UnitName("player")) or "Unknown"
+	local realm = (GetRealmName and GetRealmName()) or "Unknown"
+	local journey = {}
+	local source = self.charDB and self.charDB.journey or {}
+	local warningSummary = self:JourneyWarningSummary()
+	-- Export oldest-first so the story reads chronologically.
+	for i = #source, 1, -1 do
+		local e = source[i]
+		if e and JourneyStoryKind(e.kind) then
+			journey[#journey + 1] = {
+				t = e.t,
+				at = e.at,
+				kind = e.kind,
+				note = e.note,
+				level = e.level,
+				zone = e.zone,
+				profile = e.profile,
+			}
+		end
+	end
+	return {
+		v = 2,
+		addon = "Ironward",
+		addonVersion = self.version,
+		exportedAt = self:Now(),
+		site = "https://co2noss.github.io/Ironward/#story",
+		character = (function()
+			local spec = self:PlayerSpec()
+			return {
+				name = name,
+				realm = realm,
+				key = realm .. "-" .. name,
+				class = self:PlayerClass(),
+				className = self:PlayerClassName(),
+				spec = spec and spec.name or nil,
+				specId = spec and spec.id or nil,
+				specIndex = spec and spec.index or nil,
+				role = spec and spec.role or nil,
+				race = self:PlayerRace(),
+				faction = self:PlayerFaction(),
+				level = self:PlayerLevel(),
+				profile = profile.key,
+				profileName = profile.name,
+				played = self:FormatPlayed(stats.playedTotal),
+				playedSeconds = tonumber(stats.playedTotal) or 0,
+				deaths = tonumber(stats.deaths) or 0,
+				warnings = warningSummary.total or 0,
+				locked = self:IsProfileLocked() and true or false,
+			}
+		end)(),
+		path = self:JourneyZonePath(),
+		levels = self:JourneyLevelMarks(),
+		warningsDetail = warningSummary,
+		journey = journey,
+	}
+end
+
+function IW:EncodeJourneyExport()
+	return self:JsonEncode(self:BuildJourneyExport())
+end
+
+local function FormatWarningDetailLines(detail, maxLines)
+	maxLines = maxLines or 12
+	local lines = {}
+	detail = detail or {}
+	local events = detail.events or {}
+	if #events == 0 then
+		lines[#lines + 1] = "No rule warnings were logged in the activity log."
+		return lines
+	end
+	lines[#lines + 1] = ("Ironward logged %d warning event%s (%d unique):"):format(
+		tonumber(detail.logged) or #events,
+		(tonumber(detail.logged) or #events) == 1 and "" or "s",
+		tonumber(detail.unique) or #events
+	)
+	for index = 1, math.min(maxLines, #events) do
+		local event = events[index]
+		local times = (tonumber(event.count) or 1) > 1 and (" ×" .. tostring(event.count)) or ""
+		local reason = event.reason and event.reason ~= "" and (" — " .. event.reason) or ""
+		lines[#lines + 1] = ("- [%s]%s %s%s"):format(
+			tostring(event.severity or "yellow"):upper(),
+			times,
+			tostring(event.message or "Warning"),
+			reason
+		)
+	end
+	if #events > maxLines then
+		lines[#lines + 1] = ("- …and %d more unique warning%s."):format(
+			#events - maxLines,
+			(#events - maxLines) == 1 and "" or "s"
+		)
+	end
+	local active = detail.active or {}
+	if #active > 0 then
+		lines[#lines + 1] = ("Still active now: %d."):format(#active)
+	end
+	return lines
+end
+
+-- Spotlight-style draft matching wowchallenges interview posts (fill-in blanks kept).
+function IW:BuildJourneyStoryDraft()
+	local data = self:BuildJourneyExport()
+	local c = data.character
+	local lines = {}
+	local function add(text)
+		lines[#lines + 1] = text
+	end
+	add((c.profileName or "Challenger") .. " Challenger Spotlight: " .. (c.name or "Unknown"))
+	add("")
+	local classLabel = c.className or c.class or "?"
+	local specLabel = c.spec and (classLabel .. " — " .. c.spec) or classLabel
+	add("What name(s) should we use for you in the blogpost?")
+	add((c.name or "Unknown") .. "-" .. (c.realm or "Unknown") .. " (" .. (c.race or "?") .. " " .. specLabel .. ").")
+	add("[Add how you want to be referred to…]")
+	add("")
+	add("What was the /played time for your character?")
+	add(c.played and c.played ~= "" and c.played or "[Open Journey and refresh after /played updates, or paste /played here.]")
+	add("")
+	add("Is this your first max-level challenger?")
+	add("[Yes / No — add context.]")
+	add("")
+	add("Why did you choose this challenge to play?")
+	add("[Your reason for locking " .. (c.profileName or "this ruleset") .. "…]")
+	add("")
+	add("What race/class/spec did you choose, and why?")
+	add((c.race or "?") .. " " .. specLabel .. " · " .. (c.faction or "?") .. ".")
+	add("[Add why you picked this…]")
+	add("")
+	add("What path did you take to level, and why?")
+	if data.path and #data.path > 0 then
+		add("Ironward recorded this zone path:")
+		add(table.concat(data.path, " → "))
+	else
+		add("[No zone path recorded yet.]")
+	end
+	if data.levels and #data.levels > 0 then
+		add("Level marks:")
+		for _, mark in ipairs(data.levels) do
+			local zoneBit = mark.zone ~= "" and (" in " .. mark.zone) or ""
+			add(("- Level %d%s"):format(mark.level, zoneBit))
+		end
+	end
+	add("[Add why you took this route…]")
+	add("")
+	add("Did you have any close calls while leveling?")
+	add(("Deaths recorded: %d."):format(c.deaths or 0))
+	for _, line in ipairs(FormatWarningDetailLines(data.warningsDetail, 12)) do
+		add(line)
+	end
+	add("[Describe any close calls the log does not capture…]")
+	add("")
+	add("Do you have any advice for aspiring challengers?")
+	add("[Your tips…]")
+	add("")
+	add("Are you planning any future challenges?")
+	add("[What's next…]")
+	add("")
+	add("---")
+	add("Paste the JSON export into https://co2noss.github.io/Ironward/#story for a formatted spotlight draft.")
+	return table.concat(lines, "\n")
+end
+
 function IW:Warn(key, severity, message, reason, opts)
 	opts = opts or {}
 	if not key or not message then
@@ -566,8 +1154,7 @@ end
 
 function IW:Alert(severity, message)
 	-- Banner, sound, and the mini-HUD carry alerts by default. Chat lines are
-	-- opt-in so a long session does not fill the log. /say and guild stay on
-	-- their own announce switches.
+	-- opt-in so a long session does not fill the log.
 	if self.db and self.db.settings.chatAlerts then
 		local color = severity == "red" and "|cffff5a52" or "|cffffd76a"
 		self:Print(color .. tostring(message or "Ironward warning") .. "|r")
@@ -590,30 +1177,6 @@ function IW:PlayAlert(severity)
 	pcall(PlaySound, kit, "Master")
 end
 
--- Public chat lines. Blizzard only allows SendChatMessage from a hardware
--- event (button click). Auto unlocks use the toast instead; Test announce
--- passes fromUser=true so Emote/Say can post.
-function IW:Announce(message, options)
-	if not message or not self.db or not self.db.settings then
-		return
-	end
-	options = type(options) == "table" and options or {}
-	if not options.fromUser then
-		return
-	end
-	local text = tostring(message)
-	if #text > 255 then
-		text = text:sub(1, 252) .. "..."
-	end
-	-- announceEmote defaults on (nil counts as enabled for older saved vars).
-	if self.db.settings.announceEmote ~= false then
-		pcall(SendChatMessage, text, "EMOTE")
-	end
-	if self.db.settings.announceChat then
-		pcall(SendChatMessage, text, "SAY")
-	end
-end
-
 function IW:NotifyAchievement(definition)
 	if not definition then
 		return
@@ -624,8 +1187,6 @@ function IW:NotifyAchievement(definition)
 	if self.UI and self.UI.ShowAchievementToast then
 		self.UI:ShowAchievementToast(definition)
 	end
-	-- Do not SendChatMessage here — login/scan/level-up are blocked by the
-	-- client (ADDON_ACTION_BLOCKED). Use Test announce for a public line.
 end
 
 function IW:UpdateUI()
@@ -697,21 +1258,25 @@ end
 -- expansion unlocks are exempt on wowchallenges.com; Ironward counts every
 -- turn-in and warns so the player can abandon extras against that allowlist.
 function IW:RecordQuestTurnIn()
-	if not self.charDB or not self:IsProfileLocked() or not self:Allowed("limitQuests") then
+	if not self.charDB or not self:IsProfileLocked() then
 		return
 	end
+	-- Journey tracks turn-ins for every locked challenge; Bloodthirsty warnings
+	-- only fire when the active ruleset caps quests.
 	self.charDB.stats.questTurnIns = (tonumber(self.charDB.stats.questTurnIns) or 0) + 1
 	local count = tonumber(self.charDB.stats.questTurnIns) or 0
-	if count >= 10 then
-		self:Warn("quest:limit", "red",
-			"Bloodthirsty: " .. count .. " quest turn-ins (red at 10+).",
-			"Only the wowchallenges.com allowlist is permitted. Abandon extras.")
-	elseif count >= 5 then
-		self:Warn("quest:limit", "yellow",
-			"Bloodthirsty: " .. count .. " quest turn-ins (yellow at 5-9).",
-			"Only the wowchallenges.com allowlist is permitted.")
-	else
-		self:ClearWarning("quest:limit", true)
+	if self:Allowed("limitQuests") then
+		if count >= 10 then
+			self:Warn("quest:limit", "red",
+				"Bloodthirsty: " .. count .. " quest turn-ins (red at 10+).",
+				"Only the wowchallenges.com allowlist is permitted. Abandon extras.")
+		elseif count >= 5 then
+			self:Warn("quest:limit", "yellow",
+				"Bloodthirsty: " .. count .. " quest turn-ins (yellow at 5-9).",
+				"Only the wowchallenges.com allowlist is permitted.")
+		else
+			self:ClearWarning("quest:limit", true)
+		end
 	end
 	self:UpdateUI()
 end
@@ -865,10 +1430,15 @@ function IW:SetProfile(key, options)
 	end
 	if options.lock then
 		self:AddLog("yellow", "Challenge locked: " .. profile.name .. ".", "This character cannot switch rulesets.")
+		self:EnsureJourneyStart(lockingNow)
 	elseif changed then
 		self:AddLog("yellow", "Challenge changed to " .. profile.name .. ".", profile.description or "")
 	end
 	self:RecordCharacter(true)
+	if self.Upgrades then
+		self.Upgrades.catalogCacheKey = nil
+		self.Upgrades.catalogCacheList = nil
+	end
 	if self.Rules then
 		self.Rules:CheckAll()
 	end
@@ -925,6 +1495,9 @@ function IW:FactoryReset()
 	self.db.seenWelcome = false
 	self.warnings = {}
 	self.charDB.log = {}
+	self.charDB.journey = {}
+	self.charDB.journeyZone = ""
+	self.charDB.journeyStarted = false
 	self.charDB.wishlist = {}
 	self.charDB.history = {}
 	self.charDB.flags = {}
@@ -968,7 +1541,7 @@ function IW:HandleSlash(msg)
 	elseif command == "reset" then
 		self:ResetUI()
 	else
-		self:Print("|cff7dffb0/iw|r opens the hub. |cff7dffb0/iw reset|r restores its position and scale. Everything else is a toggle in the hub.")
+		self:Print("|cff7dffb0/iw|r opens the hub. |cff7dffb0/iw reset|r restores position.")
 	end
 end
 
@@ -999,6 +1572,9 @@ function IW:Initialize()
 	if type(IronwardCharDB.history) ~= "table" then
 		IronwardCharDB.history = {}
 	end
+	if type(IronwardCharDB.journey) ~= "table" then
+		IronwardCharDB.journey = {}
+	end
 	self.db = IronwardDB
 	self.charDB = IronwardCharDB
 	if self.db.changelogSeen == nil or self.db.changelogSeen == "" then
@@ -1026,6 +1602,9 @@ function IW:Initialize()
 		level = self:PlayerLevel(),
 		scanned = false,
 		greenCount = 0,
+		inventoryQualityReady = false,
+		greenCoreCount = 0,
+		greenCoreNeeded = 0,
 		allowedCount = 0,
 		illegalCount = 0,
 		weakestSlot = nil,
@@ -1063,14 +1642,9 @@ IW:On("PLAYER_ENTERING_WORLD", function()
 	if not IW.initialized then
 		return
 	end
+	-- Rules owns CheckAll / Achievements:Update on this event.
 	IW:RefreshStats()
 	IW:RecordCharacter(true)
-	if IW.Rules then
-		IW.Rules:CheckAll()
-	end
-	if IW.Achievements then
-		IW.Achievements:Update()
-	end
 	-- First-load and update notices live on the hub / Changes tab. Keep chat
 	-- quiet unless the player opts into chat alerts.
 	if IW.db and not IW.db.seenWelcome then
@@ -1098,17 +1672,47 @@ IW:On("PLAYER_LEVEL_UP", function(_, level)
 		return
 	end
 	-- Pass the event level: UnitLevel can still report the previous value here.
+	-- Rules owns CheckAll on level-up; Core only records ladder progress + UI.
 	IW:RefreshStats(level)
 	IW:RecordCharacter(true)
-	if IW.Rules then
-		IW.Rules:CheckAll()
-	end
+	IW:RecordJourneyLevel(level or IW:PlayerLevel())
 	if IW.Achievements then
 		IW.Achievements:RecordLevel(level or IW:PlayerLevel())
-		IW.Achievements:Update()
 	end
 	IW:MaybeNudgeWowChallenges(level)
 	IW:UpdateUI()
+end)
+
+IW:On("TIME_PLAYED_MSG", function(_, total, levelPlayed)
+	if not IW.initialized or not IW.charDB then
+		return
+	end
+	IW.charDB.stats = IW.charDB.stats or {}
+	IW.charDB.stats.playedTotal = tonumber(total) or IW.charDB.stats.playedTotal or 0
+	IW.charDB.stats.playedLevel = tonumber(levelPlayed) or IW.charDB.stats.playedLevel or 0
+end)
+
+IW:On("PLAYER_ENTERING_WORLD", function()
+	if not IW.initialized then
+		return
+	end
+	IW:RequestPlayedTime()
+	if IW:IsProfileLocked() then
+		IW:EnsureJourneyStart()
+		IW:SyncJourneyZone()
+	end
+end)
+
+IW:On("ZONE_CHANGED_NEW_AREA", function()
+	if IW.initialized then
+		IW:SyncJourneyZone()
+	end
+end)
+
+IW:On("ZONE_CHANGED", function()
+	if IW.initialized then
+		IW:SyncJourneyZone()
+	end
 end)
 
 local lastCharactersRefresh = 0

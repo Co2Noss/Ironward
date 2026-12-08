@@ -25,6 +25,7 @@ IDS = [
     "true_iron_resolve",
     "touch_of_emerald",
     "green_thumb",
+    "clad_in_emerald",
     "minimalist_challenger",
     "tin_soldier",
     "pacifist_path",

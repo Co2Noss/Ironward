@@ -36,6 +36,7 @@
     <nav class="nav-links">
       <a href="#features">Features</a>
       <a href="#rulesets">Rulesets</a>
+      <a href="#story">Spotlight</a>
       <a href="#themes">Themes</a>
       <a href="#commands">Commands</a>
       <a href="#install">Install</a>
@@ -133,8 +134,8 @@
           <p>Account list of every Ironward character: level, rested XP, ruleset, class, realm, and last seen. Remove alts you no longer track.</p>
         </article>
         <article class="card">
-          <h3>Milestones out loud</h3>
-          <p>Unlocks always show the toast. Optional Emote/Say post from Test announce (Blizzard blocks addon chat without a click), with a raid marker for the challenge.</p>
+          <h3>Journey + Spotlight</h3>
+          <p>Locked runs record your zone path, level marks, and /played. Export JSON and paste it into the Spotlight builder for a wowchallenges-style interview draft.</p>
         </article>
         <article class="card">
           <h3>Status dashboard</h3>
@@ -255,6 +256,29 @@
     </div>
   </section>
 
+  <section id="story" class="section story-section">
+    <div class="wrap">
+      <p class="eyebrow">Spotlight</p>
+      <h2>Turn a Journey export into a challenger story</h2>
+      <p class="muted story-lede">
+        In-game: Journey tab → <strong>Copy journey JSON</strong>. Paste it here for the same interview shape as
+        community spotlight posts (names, /played, race/class, leveling path, close calls, advice).
+        Ironward fills the run facts; bracketed lines are prompts you finish before sharing.
+      </p>
+      <form id="story-form" class="story-form" action="#">
+        <label class="story-label" for="story-input">Journey JSON</label>
+        <textarea id="story-input" class="story-input" rows="12" spellcheck="false" placeholder='{"v":2,"addon":"Ironward","character":{"name":"Hammer","played":"1 day, …"},"path":["Durotar","Northern Barrens"],"levels":[{"level":10,"zone":"Durotar"}]}'></textarea>
+        <div class="story-actions">
+          <button type="submit" class="btn btn-gold">Build spotlight draft</button>
+          <button type="button" class="btn btn-ghost" id="story-clear">Clear</button>
+          <button type="button" class="btn btn-ghost" id="story-copy" hidden>Copy plain text</button>
+        </div>
+        <p id="story-status" class="story-status" role="status" aria-live="polite"></p>
+      </form>
+      <div id="story-output" class="story-output" hidden></div>
+    </div>
+  </section>
+
   <section id="themes" class="section">
     <div class="wrap">
       <p class="eyebrow">Look</p>
@@ -289,7 +313,7 @@
           <p>Restore the hub position and scale if a window ends up off screen.</p>
         </article>
       </div>
-      <p class="muted" style="margin-top: 1rem;">Alerts, announce, theme, dashboard, and custom rules live under Rules &amp; Settings.</p>
+      <p class="muted" style="margin-top: 1rem;">Alerts, interface, theme, and custom rules live under Rules &amp; Settings.</p>
     </div>
   </section>
 
@@ -345,6 +369,7 @@
         <ul>
           <li><a href="#features"><svg class="icon" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h7v7H4V4zm9 0h7v7h-7V4zM4 13h7v7H4v-7zm9 0h7v7h-7v-7z"/></svg>Features</a></li>
           <li><a href="#rulesets"><svg class="icon" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16v2H4V5zm0 6h16v2H4v-2zm0 6h10v2H4v-2z"/></svg>Rulesets</a></li>
+          <li><a href="#story"><svg class="icon" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4h14a1 1 0 0 1 1 1v14l-4-2-4 2-4-2-4 2V5a1 1 0 0 1 1-1zm2 4v2h10V8H7zm0 4v2h7v-2H7z"/></svg>Spotlight</a></li>
           <li><a href="#themes"><svg class="icon" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 0 18 1.5 1.5 0 0 0 0-3 3 3 0 1 1 0-6 1.5 1.5 0 0 0 0-3 9 9 0 0 0 0-6zm-4.5 4.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm6-1.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm3 4.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/></svg>Themes</a></li>
           <li><a href="#commands"><svg class="icon" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 2v10h14V7H5zm2.1 2.2 3.4 2.8-3.4 2.8 1.2 1.5 5.1-4.3-5.1-4.3-1.2 1.5zM12.2 14.8h5v1.8h-5z"/></svg>Commands</a></li>
           <li><a href="#install"><svg class="icon" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v10.2l3.2-3.2 1.4 1.4L12 17l-4.6-5.6 1.4-1.4L11 13.2V3h1zm-7 14h14v4H5v-4zm2 1.5v1h10v-1H7z"/></svg>Install</a></li>
@@ -377,5 +402,6 @@
 </div>
 
 <script src="script.js"></script>
+<script src="journey-story.js"></script>
 </body>
 </html>
