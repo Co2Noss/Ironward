@@ -27,9 +27,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          version="$(sed -n 's/^## Version: *//p' Ironward.toc | tr -d '\r' | head -n1)"
-          interface="$(sed -n 's/^## Interface: *//p' Ironward.toc | tr -d '\r' | head -n1)"
-          project_id="$(sed -n 's/^## X-Curse-Project-ID: *//p' Ironward.toc | tr -d '\r' | head -n1)"
+          version="$(sed -n 's/^## Version: *//p' Ironward/Ironward.toc | tr -d '\r' | head -n1)"
+          interface="$(sed -n 's/^## Interface: *//p' Ironward/Ironward.toc | tr -d '\r' | head -n1)"
+          project_id="$(sed -n 's/^## X-Curse-Project-ID: *//p' Ironward/Ironward.toc | tr -d '\r' | head -n1)"
           test -n "$version"
           test -n "$interface"
           if ! [[ "$project_id" =~ ^[0-9]+$ ]]; then
@@ -46,13 +46,13 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
-          core_version="$(sed -n 's/^IW\.version = "\(.*\)"/\1/p' Lua/Core.lua | tr -d '\r' | head -n1)"
-          lua_changelog_version="$(sed -n 's/^[[:space:]]*version = "\(.*\)",/\1/p' Lua/Changelog.lua | tr -d '\r' | head -n1)"
+          core_version="$(sed -n 's/^IW\.version = "\(.*\)"/\1/p' Ironward/Lua/Core.lua | tr -d '\r' | head -n1)"
+          lua_changelog_version="$(sed -n 's/^[[:space:]]*version = "\(.*\)",/\1/p' Ironward/Lua/Changelog.lua | tr -d '\r' | head -n1)"
           md_changelog_version="$(sed -n 's/^## \[\([^]]*\)\].*/\1/p' CHANGELOG.md | tr -d '\r' | head -n1)"
 
           for entry in \
-            "Lua/Core.lua=$core_version" \
-            "Lua/Changelog.lua=$lua_changelog_version" \
+            "Ironward/Lua/Core.lua=$core_version" \
+            "Ironward/Lua/Changelog.lua=$lua_changelog_version" \
             "CHANGELOG.md=$md_changelog_version"; do
             file="${entry%%=*}"
             value="${entry#*=}"
@@ -82,17 +82,17 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist/Ironward
-          cp -r Lua Media Ironward.toc dist/Ironward/
+          cp -r Ironward/Lua Ironward/Media Ironward/Ironward.toc dist/Ironward/
           (cd dist && zip -qr "Ironward-$VERSION.zip" Ironward)
 
           # Every Lua file the TOC loads must be present at the expected path.
           while IFS= read -r toc_path; do
             file="${toc_path//\\//}"
             if ! unzip -Z1 "dist/Ironward-$VERSION.zip" | grep -Fxq "Ironward/$file"; then
-              echo "::error::Packaged addon is missing $file from Ironward.toc."
+              echo "::error::Packaged addon is missing $file from Ironward/Ironward.toc."
               exit 1
             fi
-          done < <(sed -n '/^Lua\\/p' Ironward.toc | tr -d '\r')
+          done < <(sed -n '/^Lua\\/p' Ironward/Ironward.toc | tr -d '\r')
 
           if ! unzip -Z1 "dist/Ironward-$VERSION.zip" | grep -Fxq "Ironward/Ironward.toc"; then
             echo "::error::Packaged addon is missing Ironward/Ironward.toc."

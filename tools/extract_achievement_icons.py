@@ -1,4 +1,4 @@
-"""Crop Gemini achievement badge sheets into Media/Achievements/{id}.png.
+"""Crop Gemini achievement badge sheets into Ironward/Media/Achievements/{id}.png.
 
 Takes a generous cell crop (full medallion including spikes), then scales it
 down onto a padded transparent canvas so the rim is never flush with the edge.
@@ -18,7 +18,7 @@ ASSETS = os.path.join(
 )
 SHEET1 = os.path.join(ASSETS, "image-4cf3f394-b17f-44ac-a0f6-950b45d9d32c.jpg")
 SHEET2 = os.path.join(ASSETS, "image-22a06040-4198-4a93-87fd-fa804d0109d8.jpg")
-OUT = os.path.join(ROOT, "Media", "Achievements")
+OUT = os.path.join(ROOT, "Ironward", "Media", "Achievements")
 SIZE = 128
 PAD = 12
 

@@ -618,6 +618,9 @@ function IW:RecordJourney(kind, note, extra)
 	if extra.quality ~= nil then
 		entry.quality = tonumber(extra.quality)
 	end
+	if extra.timeline then
+		entry.timeline = self:Text(extra.timeline)
+	end
 	table.insert(self.charDB.journey, 1, entry)
 	while #self.charDB.journey > (self.JOURNEY_MAX or 300) do
 		table.remove(self.charDB.journey)
@@ -666,6 +669,77 @@ function IW:SyncJourneyZone()
 	self:RecordJourney("zone", zone, { zone = zone })
 end
 
+-- Chromie Time scales starter zones up to this level. At the cap the
+-- character is forced onto the Midnight (current) timeline.
+IW.CHROMIE_CAP_LEVEL = 81
+
+-- Reads the client's Chromie Time options (same source as the Gear vendor
+-- packs). Returns nil while the list is not loaded yet, so we never record a
+-- false "current timeline" before the client answers.
+function IW:ReadChromieTimeline()
+	if not C_ChromieTime or not C_ChromieTime.GetChromieTimeExpansionOptions then
+		return nil
+	end
+	local ok, options = pcall(C_ChromieTime.GetChromieTimeExpansionOptions)
+	if not ok or type(options) ~= "table" or #options == 0 then
+		return nil
+	end
+	for index = 1, #options do
+		local info = options[index]
+		if info and info.alreadyOn then
+			local name = self:Text(info.name) or "Chromie Time"
+			local key
+			if self.Vendors and self.Vendors.KeyFromChromieInfo then
+				key = self.Vendors:KeyFromChromieInfo(info)
+			end
+			return {
+				key = key or ("chromie-" .. tostring(info.id or name)),
+				name = name,
+				chromie = true,
+			}
+		end
+	end
+	return { key = "current", name = "Current timeline", chromie = false }
+end
+
+-- Notes when the active timeline changes (Chromie campaign, back to current,
+-- or forced to Midnight at the cap). Locked runs only.
+function IW:SyncJourneyTimeline(level)
+	if not self.charDB or not self:IsProfileLocked() then
+		return
+	end
+	level = tonumber(level) or self:PlayerLevel()
+	local observed = self:ReadChromieTimeline()
+	if not observed then
+		return
+	end
+	if level >= IW.CHROMIE_CAP_LEVEL then
+		observed = { key = "midnight", name = "Midnight", chromie = false, forced = true }
+	end
+	if self.charDB.journeyTimelineKey == observed.key then
+		return
+	end
+	local wasChromie = self.charDB.journeyTimelineChromie == true
+	self:EnsureJourneyStart()
+	self.charDB.journeyTimelineKey = observed.key
+	self.charDB.journeyTimelineName = observed.name
+	self.charDB.journeyTimelineChromie = observed.chromie == true
+	local note
+	if observed.forced and wasChromie then
+		note = ("Forced into the Midnight timeline at level %d."):format(level)
+	elseif observed.forced then
+		note = "On the Midnight timeline."
+	elseif observed.chromie then
+		note = ("Chromie Time: %s."):format(observed.name)
+	else
+		note = "On the current timeline."
+	end
+	self:RecordJourney("timeline", note, {
+		level = level,
+		timeline = observed.name,
+	})
+end
+
 function IW:RecordJourneyLevel(level)
 	if not self.charDB or not self:IsProfileLocked() then
 		return
@@ -675,6 +749,7 @@ function IW:RecordJourneyLevel(level)
 	self:RecordJourney("level", ("Reached level %d"):format(level), {
 		level = level,
 	})
+	self:SyncJourneyTimeline(level)
 end
 
 -- Earliest locked-run snapshot of uncommon+ gear count at/above level.
@@ -826,7 +901,7 @@ end
 
 local function JourneyStoryKind(kind)
 	kind = tostring(kind or "")
-	return kind == "start" or kind == "zone" or kind == "level"
+	return kind == "start" or kind == "zone" or kind == "level" or kind == "timeline"
 end
 
 local function JourneySkipLogMessage(message)
@@ -933,10 +1008,13 @@ function IW:BuildJourneyExport()
 				note = e.note,
 				level = e.level,
 				zone = e.zone,
+				timeline = e.timeline,
 				profile = e.profile,
 			}
 		end
 	end
+	local timelineKey = self.charDB and self.charDB.journeyTimelineKey
+	local timelineName = self.charDB and self.charDB.journeyTimelineName
 	return {
 		v = 2,
 		addon = "Ironward",
@@ -965,6 +1043,9 @@ function IW:BuildJourneyExport()
 				deaths = tonumber(stats.deaths) or 0,
 				warnings = warningSummary.total or 0,
 				locked = self:IsProfileLocked() and true or false,
+				timeline = timelineName or "Current timeline",
+				timelineKey = timelineKey or "current",
+				chromieCapLevel = IW.CHROMIE_CAP_LEVEL,
 			}
 		end)(),
 		path = self:JourneyZonePath(),
@@ -1058,6 +1139,20 @@ function IW:BuildJourneyStoryDraft()
 			local zoneBit = mark.zone ~= "" and (" in " .. mark.zone) or ""
 			add(("- Level %d%s"):format(mark.level, zoneBit))
 		end
+	end
+	local timelineLines = {}
+	for _, e in ipairs(data.journey or {}) do
+		if e.kind == "timeline" then
+			timelineLines[#timelineLines + 1] = ("- Level %d: %s"):format(tonumber(e.level) or 0, tostring(e.note or ""))
+		end
+	end
+	if #timelineLines > 0 then
+		add("Timeline:")
+		for _, line in ipairs(timelineLines) do
+			add(line)
+		end
+	elseif c.timeline then
+		add("Timeline: " .. c.timeline .. " (Chromie Time scales starter zones up to level " .. tostring(c.chromieCapLevel or 81) .. ").")
 	end
 	add("[Add why you took this route…]")
 	add("")
@@ -1498,6 +1593,9 @@ function IW:FactoryReset()
 	self.charDB.journey = {}
 	self.charDB.journeyZone = ""
 	self.charDB.journeyStarted = false
+	self.charDB.journeyTimelineKey = nil
+	self.charDB.journeyTimelineName = nil
+	self.charDB.journeyTimelineChromie = nil
 	self.charDB.wishlist = {}
 	self.charDB.history = {}
 	self.charDB.flags = {}
@@ -1700,12 +1798,14 @@ IW:On("PLAYER_ENTERING_WORLD", function()
 	if IW:IsProfileLocked() then
 		IW:EnsureJourneyStart()
 		IW:SyncJourneyZone()
+		IW:SyncJourneyTimeline()
 	end
 end)
 
 IW:On("ZONE_CHANGED_NEW_AREA", function()
 	if IW.initialized then
 		IW:SyncJourneyZone()
+		IW:SyncJourneyTimeline()
 	end
 end)
 

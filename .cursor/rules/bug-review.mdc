@@ -1,0 +1,23 @@
+---
+description: "Scoped bug review of a Lua or site change, run before the change is reported done"
+globs: Ironward/Lua/**/*.lua,site/**/*.js
+alwaysApply: false
+---
+
+# Scoped Bug Review
+
+Run after a change works and before it is reported as done. Review only the code the change adds or alters, and what that code does at runtime. Do not sweep the whole addon.
+
+Brief the reviewer with:
+- The change: the files and functions it touches.
+- What to look for:
+  - Logic bugs: a state the code does not handle, or a branch that does something other than its name says.
+  - Races: event order, a cold item cache, a frame that opens or closes mid-task.
+  - Drawing: stale, misplaced, or left-behind text or frames.
+- Out of scope: bugs that already existed in code the change does not touch. Note them in one line; do not fix them unless asked.
+- Do not edit the repo.
+
+Acting on findings:
+1. Reproduce each finding before fixing it.
+2. Fix what a player can hit, in the same change.
+3. Report what could not be reproduced without the game, and anything left unfixed, with the reason.

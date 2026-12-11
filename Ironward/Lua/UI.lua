@@ -141,25 +141,11 @@ local function MakeButton(parent, text, width, height, onClick)
 end
 
 local function StyleSmallButton(button, selected, hovering)
-	if selected then
-		button:SetBackdropBorderColor(T("selectedBorder"))
-		button:SetBackdropColor(T("selectedBg"))
-		if button.label then
-			button.label:SetTextColor(T("title"))
-		end
-	elseif hovering then
-		button:SetBackdropBorderColor(T("buttonHoverBorder"))
-		button:SetBackdropColor(T("buttonHoverBg"))
-		if button.label then
-			button.label:SetTextColor(T("text"))
-		end
-	else
-		button:SetBackdropBorderColor(T("buttonBorder"))
-		button:SetBackdropColor(T("buttonBg"))
-		if button.label then
-			button.label:SetTextColor(T("textSoft"))
-		end
+	if not button then
+		return
 	end
+	button.iwHovering = hovering and true or false
+	IW.Theme:StyleButton(button, button.iwButtonKind or "small", selected, hovering)
 end
 
 local function SetSmallButtonSelected(button, selected)
@@ -177,7 +163,9 @@ local function MakeSmallButton(parent, text, width, height, onClick)
 	local label = MakeFont(button, "GameFontHighlightSmall", text or "")
 	label:SetPoint("CENTER")
 	button.label = label
+	button.iwButtonKind = "small"
 	button.iwSelected = false
+	button.iwHovering = false
 	if onClick then
 		button:SetScript("OnClick", onClick)
 	end
@@ -191,25 +179,19 @@ local function MakeSmallButton(parent, text, width, height, onClick)
 	return button
 end
 
--- Gold-accent CTA matching the site mockups (Lock challenge, WoW Challenges).
+-- Primary CTA (Lock challenge, WoW Challenges, Copy journey JSON).
 local function StyleAccentButton(button, hovering)
 	if not button then
 		return
 	end
-	button:SetBackdropBorderColor(T("gold"))
-	if hovering then
-		button:SetBackdropColor(0.18, 0.14, 0.06, 0.99)
-	else
-		button:SetBackdropColor(0.14, 0.11, 0.055, 0.98)
-	end
-	if button.label then
-		button.label:SetTextColor(T("gold"))
-	end
+	button.iwHovering = hovering and true or false
+	IW.Theme:StyleButton(button, "accent", false, hovering)
 end
 
 local function MakeAccentButton(parent, text, width, height, onClick)
 	local button = MakeSmallButton(parent, text, width, height, onClick)
 	button.iwAccent = true
+	button.iwButtonKind = "accent"
 	button:SetScript("OnEnter", function(self)
 		StyleAccentButton(self, true)
 	end)
@@ -222,7 +204,9 @@ end
 
 local function MakeTabButton(parent, text, width, height, onClick)
 	local button = MakeSmallButton(parent, text, width, height, onClick)
+	button.iwButtonKind = "tab"
 	button:SetSize(width or 150, height or 30)
+	IW.Theme:StyleButton(button, "tab", false, false)
 	return button
 end
 
@@ -387,15 +371,15 @@ function UI:Create()
 	AddBackdrop(frame, nil, "window")
 	self.frame = frame
 
-	-- Keep the accent stripe around even in the Blizzard theme so switching
-	-- back to a painted preset can reveal it without rebuilding the frame.
+	-- Keep the accent stripe around even in art themes so switching to a flat
+	-- preset (ElvUI/RealUI/GW2UI/EllesmereUI) can reveal it without rebuilding.
 	local art = IW.Theme:UsesArt()
 	local accent = ThemedTexture(frame:CreateTexture(nil, "ARTWORK"), "accent")
 	accent:SetPoint("TOPLEFT", 7, -7)
 	accent:SetPoint("BOTTOMLEFT", 7, 7)
 	accent:SetWidth(4)
 	accent:SetColorTexture(T("accent"))
-	if art then
+	if art or IW.Theme:UsesCustomArt() then
 		accent:Hide()
 	end
 	self.accent = accent
@@ -1134,7 +1118,7 @@ function UI:RefreshHistory()
 	if not self.historyFrame or not self.historyRows then
 		return
 	end
-	local entries = { "WISHLIST" }
+	local entries = { { heading = true, text = "WISHLIST" } }
 	local tracked = IW.Upgrades:GetTracked()
 	for _, record in ipairs(tracked) do
 		entries[#entries + 1] = { heading = false, record = record, kind = "wishlist" }
@@ -1142,7 +1126,7 @@ function UI:RefreshHistory()
 	if #tracked == 0 then
 		entries[#entries + 1] = { heading = false, text = "No wishlist items yet." }
 	end
-	entries[#entries + 1] = "RECENT UPGRADES"
+	entries[#entries + 1] = { heading = true, text = "RECENT UPGRADES" }
 	local history = IW.charDB and IW.charDB.history or {}
 	for index = #history, 1, -1 do
 		entries[#entries + 1] = { heading = false, record = history[index], kind = "history" }
@@ -1153,9 +1137,9 @@ function UI:RefreshHistory()
 	for index = 1, #self.historyRows do
 		local row = self.historyRows[index]
 		local entry = entries[index]
-		if type(entry) == "string" then
+		if entry and entry.heading then
 			row:Show()
-			row.link:SetText(entry)
+			row.link:SetText(entry.text)
 			row.link:SetTextColor(T("title"))
 			row.detail:SetText("")
 		elseif entry and entry.text then
@@ -1307,12 +1291,15 @@ local function JourneyKindColor(kind)
 	if kind == "start" then
 		return "|cffffc45a"
 	end
+	if kind == "timeline" then
+		return "|cffc38cff"
+	end
 	return "|cffffffff"
 end
 
 local function JourneyStoryKind(kind)
 	kind = tostring(kind or "")
-	return kind == "start" or kind == "zone" or kind == "level"
+	return kind == "start" or kind == "zone" or kind == "level" or kind == "timeline"
 end
 
 function UI:RefreshJourney()
@@ -2232,7 +2219,7 @@ function UI:BuildSettings()
 		end)
 		self.themeDropdown = drop
 	else
-		self.themeButton = MakeButton(interface, "Theme: Blizzard (Dragonflight)", 260, 24, function()
+		self.themeButton = MakeButton(interface, "Theme: " .. IW.Theme:Label(IW.Theme:Selected()), 260, 24, function()
 			local options = IW.Theme:Options()
 			local current = IW.Theme:Selected()
 			for index, option in ipairs(options) do
@@ -2447,7 +2434,7 @@ function UI:CreateHUD()
 			UI:OpenTab("settings")
 		end
 	end)
-	AddBackdrop(hud, true, "tooltip", "hudBg", "hudBorder")
+	AddBackdrop(hud, false, "hud", "hudBg", "hudBorder")
 
 	-- Status stripe: green / yellow / red, refreshed with GetStatus().
 	local accent = hud:CreateTexture(nil, "ARTWORK")
@@ -2508,7 +2495,11 @@ function UI:RefreshHUD()
 		self.hudAccent:SetColorTexture(color[1], color[2], color[3], 1)
 	end
 	if self.hud then
-		self.hud:SetBackdropBorderColor(color[1], color[2], color[3], 1)
+		if IW.Theme:UsesCustomArt() and status == "ok" then
+			self.hud:SetBackdropBorderColor(1, 1, 1, 1)
+		else
+			self.hud:SetBackdropBorderColor(color[1], color[2], color[3], 1)
+		end
 	end
 
 	if #warnings == 0 then
@@ -2544,7 +2535,9 @@ function UI:ShowHUD(show)
 	local hud = self.hud
 	if not hud then
 		local ok, created = pcall(self.CreateHUD, self)
-		hud = ok and created or nil
+		if ok then
+			hud = created
+		end
 	end
 	if not hud then
 		IW:ReportError("status dashboard could not be created", "UI.ShowHUD")
@@ -2661,18 +2654,11 @@ function UI:RefreshProfilePickerEligibility()
 	if picker.confirm then
 		if picker.selectedKey and not blocked then
 			picker.confirm:Enable()
-			if picker.confirm.iwAccent then
-				StyleAccentButton(picker.confirm, false)
-			end
 		else
 			picker.confirm:Disable()
-			if picker.confirm.iwAccent then
-				picker.confirm:SetBackdropBorderColor(T("dim"))
-				picker.confirm:SetBackdropColor(T("buttonBg"))
-				if picker.confirm.label then
-					picker.confirm.label:SetTextColor(T("dim"))
-				end
-			end
+		end
+		if picker.confirm.iwAccent then
+			StyleAccentButton(picker.confirm, false)
 		end
 	end
 end
@@ -2843,7 +2829,9 @@ function UI:ShowProfilePicker()
 	local picker = self.profilePicker
 	if not picker then
 		local ok, created = pcall(self.CreateProfilePicker, self)
-		picker = ok and created or nil
+		if ok then
+			picker = created
+		end
 	end
 	if not picker then
 		IW:ReportError("challenge picker could not be created", "UI.ShowProfilePicker")
@@ -2922,21 +2910,18 @@ function UI:CreateBanner()
 	if self.banner then
 		return
 	end
-	local banner = CreateFrame("Frame", "IronwardBanner", UIParent)
+	local banner = CreateFrame("Frame", "IronwardBanner", UIParent, "BackdropTemplate")
 	banner:SetSize(760, 86)
 	banner:SetPoint("TOP", UIParent, "TOP", 0, -150)
 	banner:SetFrameStrata("FULLSCREEN_DIALOG")
 	banner:SetClampedToScreen(true)
 	banner:Hide()
-	local background = ThemedTexture(banner:CreateTexture(nil, "BACKGROUND"), "bannerBg")
-	background:SetAllPoints()
-	background:SetColorTexture(T("bannerBg"))
-	banner.background = background
+	AddBackdrop(banner, false, "banner", "bannerBg", "panelBorder")
 	-- The banner accent follows the alert severity, so ApplyTheme sets it from
 	-- banner.severity instead of a fixed palette key.
 	banner.accent = banner:CreateTexture(nil, "ARTWORK")
-	banner.accent:SetPoint("TOPLEFT")
-	banner.accent:SetPoint("TOPRIGHT")
+	banner.accent:SetPoint("TOPLEFT", 3, -3)
+	banner.accent:SetPoint("TOPRIGHT", -3, -3)
 	banner.accent:SetHeight(4)
 	banner.accent:SetColorTexture(T("red"))
 	banner.title = MakeFont(banner, "GameFontNormalSmall", "IRONWARD PATROL")
@@ -2997,8 +2982,8 @@ function UI:CreateToast()
 	toast:SetFrameLevel(1000)
 	toast:EnableMouse(true)
 	toast:Hide()
-	-- Flat gold-border card for painted themes; Blizzard keeps recessed panel art.
-	AddBackdrop(toast, true, "panel", "toastBg", "toastBorder")
+	-- Ironward uses toast_border.tga; Blizzard uses recessed panel art; flat themes keep a 1px gold-border card.
+	AddBackdrop(toast, false, "toast", "toastBg", "toastBorder")
 	toast.glow = toast:CreateTexture(nil, "BACKGROUND")
 	toast.glow:SetPoint("TOPLEFT", 2, -2)
 	toast.glow:SetPoint("BOTTOMRIGHT", -2, 2)
@@ -3064,8 +3049,9 @@ function UI:StyleToast()
 		return
 	end
 	local usesArt = IW.Theme:UsesArt()
+	local usesCustom = IW.Theme:UsesCustomArt()
 	if toast.glow then
-		if usesArt then
+		if usesArt or usesCustom then
 			toast.glow:Hide()
 		else
 			toast.glow:Show()
@@ -3085,10 +3071,10 @@ function UI:StyleToast()
 	if toast.description then
 		toast.description:SetTextColor(T("muted"))
 	end
-	-- Blizzard theme: restore panel chrome; painted themes stay flat gold-border.
+	-- Ironward/Blizzard use themed chrome; flat presets stay 1px gold-border.
 	if toast.iwBackdrop then
-		toast.iwBackdrop.flat = not usesArt
-		toast.iwBackdrop.variant = "panel"
+		toast.iwBackdrop.flat = not (usesArt or usesCustom)
+		toast.iwBackdrop.variant = "toast"
 		StyleBackdrop(toast)
 	end
 end
@@ -3291,7 +3277,7 @@ function UI:RestyleWindow()
 	end
 	local art = IW.Theme:UsesArt()
 	if self.accent then
-		if art then
+		if art or IW.Theme:UsesCustomArt() then
 			self.accent:Hide()
 		else
 			self.accent:Show()
@@ -3343,7 +3329,7 @@ function UI:ApplyTheme()
 		return
 	end
 	local oldKey = self.appliedTheme or IW.Theme:Selected()
-	local oldTheme = IW.Theme.themes[oldKey] or IW.Theme.themes.blizzard
+	local oldTheme = IW.Theme.themes[oldKey] or IW.Theme.themes.ironward
 	local newTheme = IW.Theme:Current()
 	if oldTheme ~= newTheme then
 		local oldColors = oldTheme.colors
@@ -3390,19 +3376,11 @@ function UI:ApplyTheme()
 	if self.toast then
 		self:StyleToast()
 	end
-	-- Gold CTAs lose their accent colors when StyleBackdrop rebuilds them.
+	-- Re-apply button/tab art and colors after StyleBackdrop rebuilds backdrops.
 	for index = 1, #self.themeFrames do
 		local frame = self.themeFrames[index]
-		if frame and frame.iwAccent then
-			if frame.IsEnabled and not frame:IsEnabled() then
-				frame:SetBackdropBorderColor(T("dim"))
-				frame:SetBackdropColor(T("buttonBg"))
-				if frame.label then
-					frame.label:SetTextColor(T("dim"))
-				end
-			else
-				StyleAccentButton(frame, false)
-			end
+		if frame and frame.iwButtonKind then
+			IW.Theme:StyleButton(frame, frame.iwButtonKind, frame.iwSelected, false)
 		end
 	end
 	self:RefreshChanges()

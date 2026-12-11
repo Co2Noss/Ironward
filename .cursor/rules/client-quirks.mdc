@@ -1,0 +1,18 @@
+---
+description: "WoW Retail client behavior the addon depends on, and the code that handles it"
+globs: Ironward/Lua/Rules.lua,Ironward/Lua/Upgrades.lua,Ironward/Lua/Core.lua
+alwaysApply: false
+---
+
+# Client Quirks
+
+Add an entry when a fix depends on how the client behaves. Name the file and function. Mark anything not yet confirmed in game as `(assumed)`.
+
+- **Bare `item:ID` links resolve to the base template level.** `Upgrades.lua` `ItemLink(id)` builds one. A scaled item can show a different level. `TooltipShownItemLevel` (`Upgrades.lua:~1372`) reads the painted "Item Level N" line, and `AddTooltipLine` skips annotation when the link is bare and no line is painted.
+- **Tooltip text paints after `SetBagItem` returns.** `HookTooltipMethod` (`Upgrades.lua:~1535`) annotates on the next frame.
+- **Item data loads late.** `GetItemInfo` can return nil on the first call, and `ItemFromLink` caches what it parsed. `GET_ITEM_INFO_RECEIVED` clears that item's entry (`Rules.lua:1373`, `InvalidateItemCache`).
+- **`GetInventoryItemQuality` can be nil at login** while links already parse. Without the inventory API, `ItemFromLink` defaults to Common, so `EquippedQuality` prefers the inventory read (`Rules.lua`, code comment above `EquippedQuality`).
+- **Chromie Time options may be empty early.** `ReadChromieTimeline` (`Core.lua`) returns nil when `C_ChromieTime.GetChromieTimeExpansionOptions` gives no options, so no false timeline is recorded. `(assumed)`: the options load after login.
+- **Level changes take the level from the event.** `RecordJourneyLevel(level)` and `SyncJourneyTimeline(level)` (`Core.lua`) receive the level explicitly and do not re-read `UnitLevel`.
+
+- **Retail loot links use `|cnIQn:|Hitem:` color codes** in addition to `|cffRRGGBB|Hitem:`. `QualityFromLink` (`Rules.lua:201`) parses `|cnIQ(%d+):|Hitem:` first before falling back to hex colors, and `TooltipShownItemLevel` (`Upgrades.lua:1385`) strips `|cn[^:]+:` codes.

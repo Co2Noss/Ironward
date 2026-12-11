@@ -1,0 +1,30 @@
+---
+description: "Verify WoW API names, arguments, and return values before use"
+globs: Ironward/Lua/**/*.lua
+alwaysApply: false
+---
+
+# Verify Every API Before Use
+
+Do not write a WoW API call from memory. Confirm it from one of these sources, in order:
+1. An existing call in `Ironward/Lua/` that you can cite as `file:line`.
+2. The Ketho annotations in `Ketho/vscode-wow-api`: `Annotations/Core` and `Annotations/FrameXML`. CI clones them to `/tmp/vscode-wow-api` (`.github/workflows/lua-check.yml`).
+3. Behavior the player reported in game.
+
+If a call cannot be confirmed, say so in the report instead of guessing.
+
+Call through the module namespace. Ironward modules hang off `IW`:
+- Wrong: `IW:ItemFromLink(link)`
+- Right: `IW.Rules.ItemFromLink(link)` (`Ironward/Lua/Rules.lua`, `Rules.ItemFromLink = ItemFromLink`)
+
+Prefer the `C_*` namespace. Keep the legacy global as a fallback behind `pcall`, the way `Ironward/Lua/Rules.lua` does in `ItemFromLink`:
+```lua
+if C_Item and C_Item.GetItemInfo then
+	local ok, n1 = pcall(C_Item.GetItemInfo, link)
+end
+if (not name or quality == nil) and GetItemInfo then
+	local ok, value1 = pcall(GetItemInfo, link)
+end
+```
+
+Check the LuaLS result after an API change. `lua-check.yml` fails on errors and reports warnings.

@@ -1,0 +1,29 @@
+---
+description: "Lua 5.1 language limits for the WoW Retail addon"
+globs: Ironward/Lua/**/*.lua
+alwaysApply: false
+---
+
+# Lua 5.1 Only
+
+WoW runs Lua 5.1. `.luarc.json` sets `runtime.version` to `Lua 5.1`, and the LuaLS check in `.github/workflows/lua-check.yml` runs against that setting.
+
+Do not use:
+- `goto` and `::labels::`
+- Integer division `//` and bitwise operators `&`, `|`, `~`, `<<`, `>>`
+- The `utf8` library, `math.type`, `string.pack`
+- `table.unpack`. Use the global `unpack`.
+- `<const>` and `<close>` local attributes
+- `#` on a table with holes, or any sequence logic that assumes no holes
+
+Bad:
+```lua
+local half = x // 2
+local first = table.unpack(list)
+```
+
+Good:
+```lua
+local half = math.floor(x / 2)
+local first = unpack(list)
+```

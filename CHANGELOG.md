@@ -16,6 +16,7 @@ Hub chrome matches the site mockups.
 - **Clad in Emerald:** fill every gear slot with Uncommon in Green Man (shirt and tabard excluded; 2H/ranged waives off-hand).
 - **Potion of Shrouding** (Westfall quest potion) no longer red-flags potion bans — allowed by wowchallenges.
 - Green-by-20 yellow no longer false-fires when Uncommons are equipped (inventory quality API + stable caution text).
+- Tooltip upgrade lines compare the `Item Level` the tooltip shows, not a second API read. Bare item links no longer produce a false upgrade (a +303 ilvl upgrade on a 71 vs 59 helm).
 - Bag/compare tooltips mark Rare/Epic as **DISALLOWED** on Green Man. Quality takes the highest of link color, `GetItemQualityByID`, GetItemInfo, and painted name color (early white defaults no longer hide blues as Common upgrades). Bag UI hooks `SetBagItem` and annotates next frame.
 - Removed milestone Emote/Say announce (and `/iw probechat`). Outdoor chat needs a hardware click Blizzard will not let addons fake; toast-only unlocks stay.
 - Rules & Settings retiled: Challenge | Alerts | Interface on top, Custom Rules + Reset below (Display and Appearance merged after Announce left a hole).
@@ -25,6 +26,8 @@ Hub chrome matches the site mockups.
 - XP-buff scan no longer flags **Grand Expedition Yak** (and similar): the old `"xp"` substring matched inside “Expedition”.
 - **Journey** tab: locked-run zone path, level marks, and /played for Spotlight exports (no loot/gold clutter). **Minimalist Challenger** still uses greens stamped on level milestones.
 - Site **Spotlight** page: paste Journey JSON for a wowchallenges-style interview draft (names, /played, race/class, path, close calls, advice prompts).
+- Journey records **Chromie Time** timeline changes (campaign on/off, current timeline) and notes the forced move to Midnight at level 81, which the Spotlight draft and site include.
+- Custom forged-iron + emerald UI art pack (`Ironward/Media/UI/`): beveled borders with riveted corners, hammered-iron window/panel fills, riveted emerald header bar, styled buttons, active/inactive tabs, and an emerald achievement toast border, wired into the Ironward theme.
 
 ## [1.2.6] - 2026-12-06
 

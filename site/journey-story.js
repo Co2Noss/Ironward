@@ -56,6 +56,26 @@
     }).join('; ');
   }
 
+  // Chromie / timeline notes from the journey export (oldest first).
+  function timelineNotes(journey) {
+    if (!journey || !journey.length) return [];
+    return journey
+      .filter(function (e) { return e && e.kind === 'timeline'; })
+      .map(function (e) {
+        return 'Level ' + (e.level || '?') + ': ' + (e.note || '');
+      });
+  }
+
+  function timelineSummary(data) {
+    var notes = timelineNotes(data.journey);
+    if (notes.length) return notes;
+    var c = data.character || {};
+    if (c.timeline) {
+      return ['Timeline: ' + c.timeline + ' (Chromie Time scales starter zones up to level ' + (c.chromieCapLevel || 81) + ').'];
+    }
+    return [];
+  }
+
   function warningDetailLines(detail, maxLines) {
     maxLines = maxLines || 12;
     detail = detail || {};
@@ -115,6 +135,13 @@
     var marks = levelMarks(data.levels);
     if (marks) {
       lines.push('Level marks: ' + marks + '.');
+    }
+    var timelines = timelineSummary(data);
+    if (timelines.length) {
+      lines.push('Timeline:');
+      timelines.forEach(function (line) {
+        lines.push(line);
+      });
     }
     lines.push('[Add why you took this route…]');
     lines.push('');
@@ -177,6 +204,9 @@
       '<dt>What path did you take to level, and why?</dt>',
       '<dd><p>Ironward recorded this zone path:</p><p class="story-path">' + esc(pathText(data.path)) + '</p>' +
         (marks ? '<p>Level marks: ' + esc(marks) + '.</p>' : '') +
+        (timelineSummary(data).length
+          ? '<p>Timeline:</p><ul class="story-gear">' + timelineSummary(data).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>'
+          : '') +
         '<p class="story-blank">[Add why you took this route…]</p></dd>',
       '<dt>Did you have any close calls while leveling?</dt>',
       '<dd><p>Deaths recorded: ' + esc(c.deaths || 0) + '.</p>' + warningHtml +

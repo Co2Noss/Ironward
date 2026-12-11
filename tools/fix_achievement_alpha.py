@@ -3,7 +3,7 @@
 from PIL import Image, ImageDraw, ImageChops
 import os
 
-OUT = os.path.join(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")), "Media", "Achievements")
+OUT = os.path.join(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")), "Ironward", "Media", "Achievements")
 
 
 def clean(im):

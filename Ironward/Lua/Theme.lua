@@ -1,15 +1,14 @@
 -- Ironward visual themes.
--- Every widget color comes from the active theme, so the hub can follow the
--- standard Blizzard interface or match a third-party UI. The Blizzard theme
--- draws the real Dragonflight panel art (metal window border, rock background,
--- top highlight and recessed content panels). Ironward uses flat 1px charcoal
--- panels with emerald accents (site mockup palette). ElvUI, RealUI, EllesmereUI,
--- and GW2UI stay as flat painted presets.
+-- Every widget color comes from the active theme, so the hub can use Ironward's
+-- forged-iron + emerald art pack, follow the standard Blizzard Dragonflight
+-- interface, or match a third-party UI (ElvUI, RealUI, EllesmereUI, GW2UI).
 
 local _, IW = ...
 
 local Theme = {}
 IW.Theme = Theme
+
+local UI_MEDIA = "Interface\\AddOns\\Ironward\\Media\\UI\\"
 
 local function C(r, g, b, a)
 	return { r, g, b, a or 1 }
@@ -23,6 +22,50 @@ Theme.flat = {
 	tileSize = 8,
 	edgeSize = 1,
 	insets = { left = 1, right = 1, top = 1, bottom = 1 },
+}
+
+-- Custom forged-iron + emerald backdrops for the default Ironward theme.
+Theme.ironwardBackdrops = {
+	window = {
+		bgFile = UI_MEDIA .. "window_bg.tga",
+		edgeFile = UI_MEDIA .. "window_border.tga",
+		tile = true,
+		tileSize = 256,
+		edgeSize = 16,
+		insets = { left = 4, right = 4, top = 4, bottom = 4 },
+	},
+	panel = {
+		bgFile = UI_MEDIA .. "panel_bg.tga",
+		edgeFile = UI_MEDIA .. "panel_border.tga",
+		tile = true,
+		tileSize = 128,
+		edgeSize = 12,
+		insets = { left = 3, right = 3, top = 3, bottom = 3 },
+	},
+	hud = {
+		bgFile = UI_MEDIA .. "panel_bg.tga",
+		edgeFile = UI_MEDIA .. "hud_border.tga",
+		tile = true,
+		tileSize = 128,
+		edgeSize = 12,
+		insets = { left = 3, right = 3, top = 3, bottom = 3 },
+	},
+	toast = {
+		bgFile = UI_MEDIA .. "panel_bg.tga",
+		edgeFile = UI_MEDIA .. "toast_border.tga",
+		tile = true,
+		tileSize = 128,
+		edgeSize = 14,
+		insets = { left = 3, right = 3, top = 3, bottom = 3 },
+	},
+	banner = {
+		bgFile = UI_MEDIA .. "panel_bg.tga",
+		edgeFile = UI_MEDIA .. "panel_border.tga",
+		tile = true,
+		tileSize = 128,
+		edgeSize = 12,
+		insets = { left = 3, right = 3, top = 3, bottom = 3 },
+	},
 }
 
 local tooltipBackdrop = {
@@ -71,7 +114,7 @@ Theme.panelLayout = {
 	RightEdge = { layer = "BORDER", subLevel = -5, atlas = "!UI-Frame-InnerRightTile" },
 }
 
-Theme.order = { "blizzard", "ironward", "elvui", "realui", "gw2ui", "ellesmereui" }
+Theme.order = { "ironward", "blizzard", "elvui", "realui", "gw2ui", "ellesmereui" }
 
 Theme.themes = {
 	blizzard = {
@@ -344,16 +387,16 @@ Theme.themes = {
 -- RealUI and GW2UI are listed as optional dependencies so they load before
 -- Ironward.
 function Theme:Detect()
-	if type(_G.EllesmereUI) == "table" then
+	if type(_G["EllesmereUI"]) == "table" then
 		return "ellesmereui"
 	end
-	if type(_G.ElvUI) == "table" then
+	if type(_G["ElvUI"]) == "table" then
 		return "elvui"
 	end
-	if type(_G.RealUI) == "table" then
+	if type(_G["RealUI"]) == "table" then
 		return "realui"
 	end
-	if type(_G.GW2UI) == "table" then
+	if type(_G["GW2UI"]) == "table" then
 		return "gw2ui"
 	end
 	return "blizzard"
@@ -367,11 +410,11 @@ function Theme:Selected()
 	if type(key) == "string" and self.themes[key] then
 		return key
 	end
-	return "blizzard"
+	return "ironward"
 end
 
 function Theme:Current()
-	return self.themes[self:Selected()] or self.themes.blizzard
+	return self.themes[self:Selected()] or self.themes.ironward
 end
 
 -- True when the selected theme should draw the real Blizzard frame art and the
@@ -382,6 +425,11 @@ function Theme:UsesArt()
 		return false
 	end
 	return type(NineSliceUtil) == "table" and type(NineSliceUtil.ApplyLayout) == "function"
+end
+
+-- True when the selected theme uses Ironward's custom Media/UI/*.tga art pack.
+function Theme:UsesCustomArt()
+	return self:Selected() == "ironward"
 end
 
 local function Fill(frame, file)
@@ -427,6 +475,9 @@ function Theme:ClearChrome(frame)
 	if frame.iwChromeStreaks then
 		frame.iwChromeStreaks:Hide()
 	end
+	if frame.iwHeaderBar then
+		frame.iwHeaderBar:Hide()
+	end
 end
 
 function Theme:StripNineSlice(frame)
@@ -437,8 +488,8 @@ function Theme:StripNineSlice(frame)
 		local piece = frame[NINE_SLICE_PIECES[index]]
 		if piece then
 			-- Atlas leftovers survive SetBackdrop and draw as smeared tiles on
-			-- GW2UI / ElvUI / RealUI. Clear both atlas and texture; SetBackdrop
-			-- will reassign the painted edgeFile afterward.
+			-- GW2UI / ElvUI / RealUI / Ironward. Clear both atlas and texture;
+			-- SetBackdrop will reassign the edgeFile afterward.
 			if piece.SetAtlas then
 				pcall(piece.SetAtlas, piece, "")
 			end
@@ -449,13 +500,44 @@ function Theme:StripNineSlice(frame)
 	end
 end
 
--- Replaces the painted backdrop on a frame with Blizzard's own panel chrome.
--- "window" is the outer metal frame, "panel" the recessed content panel (also
--- used by the achievement toast so Blizzard theme toasts match the hub), and
--- "tooltip" keeps the painted tooltip backdrop (floating HUD). Returns true
--- when the art was applied.
+-- Applies either Ironward's custom forged-iron Media/UI/*.tga backdrops or
+-- Blizzard's Dragonflight nine-slice chrome. Returns true when chrome was
+-- applied; false lets StyleBackdrop install a flat/painted preset backdrop.
 function Theme:ApplyChrome(frame, variant)
-	if variant == "tooltip" or not self:UsesArt() then
+	if self:UsesCustomArt() then
+		local backdrop = self.ironwardBackdrops[variant] or self.ironwardBackdrops.panel
+		self:ClearChrome(frame)
+		self:StripNineSlice(frame)
+		if frame.ClearBackdrop then
+			frame:ClearBackdrop()
+		elseif frame.SetBackdrop then
+			frame:SetBackdrop(nil)
+		end
+		frame:SetBackdrop(backdrop)
+		frame:SetBackdropColor(1, 1, 1, variant == "hud" and 0.96 or 0.98)
+		frame:SetBackdropBorderColor(1, 1, 1, 1)
+		for index = 1, #NINE_SLICE_PIECES do
+			local piece = frame[NINE_SLICE_PIECES[index]]
+			if piece and piece.GetTexture and piece:GetTexture() and piece.Show then
+				piece:Show()
+			end
+		end
+		if variant == "window" then
+			local header = frame.iwHeaderBar
+			if not header then
+				header = frame:CreateTexture(nil, "ARTWORK", nil, -1)
+				frame.iwHeaderBar = header
+			end
+			header:SetTexture(UI_MEDIA .. "header_bar.tga")
+			header:ClearAllPoints()
+			header:SetPoint("TOPLEFT", frame, "TOPLEFT", 6, -6)
+			header:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -6, -6)
+			header:SetHeight(68)
+			header:Show()
+		end
+		return true
+	end
+	if variant == "tooltip" or variant == "hud" or variant == "banner" or not self:UsesArt() then
 		return false
 	end
 	local window = variant == "window"
@@ -525,6 +607,139 @@ function Theme:ApplyChrome(frame, variant)
 	return true
 end
 
+-- Styles a BackdropTemplate button or tab ("small", "accent", "tab") so custom
+-- forged-iron textures appear on the Ironward theme and cleanly swap back to
+-- flat themed backdrops on Blizzard / ElvUI / RealUI / GW2UI / EllesmereUI.
+function Theme:StyleButton(btn, kind, selected, hovering)
+	if not btn then
+		return
+	end
+	kind = kind or btn.iwButtonKind or (btn.iwAccent and "accent") or "small"
+	btn.iwButtonKind = kind
+	if selected == nil then
+		selected = btn.iwSelected and true or false
+	end
+	if hovering == nil then
+		hovering = btn.iwHovering and true or false
+	end
+	local disabled = btn.IsEnabled and not btn:IsEnabled()
+	local function col(key)
+		local c = self:Color(key)
+		return c[1], c[2], c[3], c[4]
+	end
+	if self:UsesCustomArt() then
+		local tex = btn.iwBtnTex
+		if not tex then
+			tex = btn:CreateTexture(nil, "ARTWORK", nil, -2)
+			tex:SetAllPoints(btn)
+			btn.iwBtnTex = tex
+		end
+		if btn.SetBackdropColor then
+			btn:SetBackdropColor(0, 0, 0, 0)
+		end
+		if btn.SetBackdropBorderColor then
+			btn:SetBackdropBorderColor(0, 0, 0, 0)
+		end
+		if disabled then
+			tex:SetTexture(UI_MEDIA .. "button_normal.tga")
+			tex:SetVertexColor(0.55, 0.55, 0.55, 0.85)
+			if btn.label then
+				btn.label:SetTextColor(col("disabledText"))
+			end
+		elseif kind == "tab" then
+			if selected then
+				tex:SetTexture(UI_MEDIA .. "tab_active.tga")
+				tex:SetVertexColor(1, 1, 1, 1)
+				if btn.label then
+					btn.label:SetTextColor(col("title"))
+				end
+			elseif hovering then
+				tex:SetTexture(UI_MEDIA .. "tab_inactive.tga")
+				tex:SetVertexColor(1, 1, 1, 1)
+				if btn.label then
+					btn.label:SetTextColor(col("text"))
+				end
+			else
+				tex:SetTexture(UI_MEDIA .. "tab_inactive.tga")
+				tex:SetVertexColor(0.88, 0.88, 0.88, 1)
+				if btn.label then
+					btn.label:SetTextColor(col("textSoft"))
+				end
+			end
+		elseif kind == "accent" then
+			tex:SetTexture(UI_MEDIA .. "button_accent.tga")
+			if hovering then
+				tex:SetVertexColor(1, 1, 1, 1)
+			else
+				tex:SetVertexColor(0.92, 0.92, 0.92, 1)
+			end
+			if btn.label then
+				btn.label:SetTextColor(col("title"))
+			end
+		else
+			if selected then
+				tex:SetTexture(UI_MEDIA .. "button_hover.tga")
+				tex:SetVertexColor(1, 1, 1, 1)
+				if btn.label then
+					btn.label:SetTextColor(col("title"))
+				end
+			elseif hovering then
+				tex:SetTexture(UI_MEDIA .. "button_hover.tga")
+				tex:SetVertexColor(1, 1, 1, 1)
+				if btn.label then
+					btn.label:SetTextColor(col("text"))
+				end
+			else
+				tex:SetTexture(UI_MEDIA .. "button_normal.tga")
+				tex:SetVertexColor(1, 1, 1, 1)
+				if btn.label then
+					btn.label:SetTextColor(col("textSoft"))
+				end
+			end
+		end
+		tex:Show()
+		return
+	end
+	if btn.iwBtnTex then
+		btn.iwBtnTex:Hide()
+	end
+	if disabled then
+		btn:SetBackdropBorderColor(col("dim"))
+		btn:SetBackdropColor(col("buttonBg"))
+		if btn.label then
+			btn.label:SetTextColor(col("dim"))
+		end
+	elseif kind == "accent" then
+		btn:SetBackdropBorderColor(col("gold"))
+		if hovering then
+			btn:SetBackdropColor(0.18, 0.14, 0.06, 0.99)
+		else
+			btn:SetBackdropColor(0.14, 0.11, 0.055, 0.98)
+		end
+		if btn.label then
+			btn.label:SetTextColor(col("gold"))
+		end
+	elseif selected then
+		btn:SetBackdropBorderColor(col("selectedBorder"))
+		btn:SetBackdropColor(col("selectedBg"))
+		if btn.label then
+			btn.label:SetTextColor(col("title"))
+		end
+	elseif hovering then
+		btn:SetBackdropBorderColor(col("buttonHoverBorder"))
+		btn:SetBackdropColor(col("buttonHoverBg"))
+		if btn.label then
+			btn.label:SetTextColor(col("text"))
+		end
+	else
+		btn:SetBackdropBorderColor(col("buttonBorder"))
+		btn:SetBackdropColor(col("buttonBg"))
+		if btn.label then
+			btn.label:SetTextColor(col("textSoft"))
+		end
+	end
+end
+
 function Theme:Color(key)
 	local colors = self:Current().colors
 	return colors[key] or colors.text
@@ -535,7 +750,7 @@ function Theme:Label(key)
 		return "Auto (" .. self.themes[self:Detect()].name .. ")"
 	end
 	local theme = self.themes[key]
-	return theme and theme.name or self.themes.blizzard.name
+	return theme and theme.name or self.themes.ironward.name
 end
 
 function Theme:Options()
@@ -548,7 +763,7 @@ end
 
 function Theme:Set(key)
 	if key ~= "auto" and not self.themes[key] then
-		key = "blizzard"
+		key = "ironward"
 	end
 	local changed = not IW.db or not IW.db.settings or IW.db.settings.theme ~= key
 	if IW.db and IW.db.settings then

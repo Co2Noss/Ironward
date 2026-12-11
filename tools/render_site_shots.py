@@ -15,7 +15,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-MEDIA = ROOT / "Media"
+MEDIA = ROOT / "Ironward" / "Media"
 SITE = ROOT / "site" / "assets"
 SHOTS = ROOT / "screenshots"
 FONTS = Path(r"C:\Windows\Fonts")

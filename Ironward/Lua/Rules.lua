@@ -202,6 +202,10 @@ local function QualityFromLink(link)
 	if type(link) ~= "string" then
 		return nil
 	end
+	local iq = link:match("|cnIQ(%d+):|Hitem:")
+	if iq then
+		return tonumber(iq)
+	end
 	local hex = link:match("|cff(%x%x%x%x%x%x)|Hitem:")
 	if not hex then
 		hex = link:match("|c%x%x(%x%x%x%x%x%x)|Hitem:")

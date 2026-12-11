@@ -1366,6 +1366,34 @@ local function QualityFromTooltipName(tooltip)
 	return best
 end
 
+-- The "Item Level N" line the tooltip paints is the number the player compares
+-- against. Read it back so the upgrade delta matches what is on screen instead
+-- of a second API read that can disagree on scaled or upgraded links.
+local function TooltipShownItemLevel(tooltip)
+	if not tooltip then
+		return nil
+	end
+	local template = (type(ITEM_LEVEL) == "string" and ITEM_LEVEL) or "Item Level %d"
+	local prefix = template:match("^(.-)%%d") or "Item Level "
+	for i = 2, 12 do
+		local fs = tooltip["TextLeft" .. i]
+		if not fs and tooltip.GetName then
+			fs = _G[tooltip:GetName() .. "TextLeft" .. i]
+		end
+		local text = fs and fs.GetText and fs:GetText()
+		if type(text) == "string" and text ~= "" then
+			text = text:gsub("|cn[^:]+:", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+			if text:sub(1, #prefix) == prefix then
+				local value = tonumber(text:sub(#prefix + 1):match("^(%d+)"))
+				if value and value > 0 then
+					return value
+				end
+			end
+		end
+	end
+	return nil
+end
+
 local function ResolveTooltipItem(tooltip, data, fallbackLink)
 	local link = fallbackLink
 	local itemID
@@ -1435,6 +1463,15 @@ function Upgrades:AddTooltipLine(tooltip, itemID, link)
 	end
 	local info = ItemFromID(itemID, link)
 	if not info then
+		return
+	end
+	local shownIlvl = TooltipShownItemLevel(tooltip)
+	if shownIlvl then
+		info.ilvl = shownIlvl
+	elseif IsSyntheticLink(link or info.link, itemID) then
+		-- A bare item:ID link resolves to the base template level, not the
+		-- scaled item on screen. Without a visible level there is nothing
+		-- trustworthy to compare, so stay quiet.
 		return
 	end
 	local quality = ResolveTooltipQuality(tooltip, itemID, link or info.link, info.quality)

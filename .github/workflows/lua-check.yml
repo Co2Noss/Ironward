@@ -1,0 +1,71 @@
+name: Lua Check
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "Ironward/Lua/**"
+      - ".luarc.json"
+      - ".github/workflows/lua-check.yml"
+  pull_request:
+    paths:
+      - "Ironward/Lua/**"
+      - ".luarc.json"
+      - ".github/workflows/lua-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  luals:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Clone Ketho/vscode-wow-api annotations
+        run: git clone --depth 1 https://github.com/Ketho/vscode-wow-api.git /tmp/vscode-wow-api
+
+      - name: Install lua-language-server
+        run: |
+          mkdir -p /tmp/luals
+          URL=$(curl -fsSL https://api.github.com/repos/LuaLS/lua-language-server/releases/latest \
+            | jq -r '.assets[] | select(.name | test("linux-x64\\.tar\\.gz$")) | .browser_download_url' \
+            | head -n 1)
+          curl -fsSL "$URL" | tar -xz -C /tmp/luals
+
+      - name: Build CI .luarc.json with WoW API library
+        run: |
+          jq '. + {"workspace.library": ["/tmp/vscode-wow-api/Annotations"]}' .luarc.json > /tmp/luarc.ci.json
+
+      - name: Run LuaLS diagnostics
+        run: |
+          /tmp/luals/bin/lua-language-server \
+            --check Ironward/Lua \
+            --configpath /tmp/luarc.ci.json \
+            --checklevel=Warning \
+            --check_out_path=/tmp/luals-check.json
+
+          python3 - <<'PY'
+          import json, sys
+          with open("/tmp/luals-check.json", "r", encoding="utf-8") as f:
+              data = json.load(f)
+          errors = 0
+          warnings = 0
+          for uri, items in sorted(data.items()):
+              path = uri.replace("file://", "")
+              for d in items:
+                  sev = d.get("severity", 2)
+                  line = d.get("range", {}).get("start", {}).get("line", 0) + 1
+                  code = d.get("code", "")
+                  msg = d.get("message", "").replace("\n", " ")
+                  if sev == 1:
+                      errors += 1
+                      print(f"::error file={path},line={line}::[{code}] {msg}")
+                  else:
+                      warnings += 1
+                      print(f"::warning file={path},line={line}::[{code}] {msg}")
+          print(f"LuaLS check finished: {errors} error(s), {warnings} warning(s).")
+          sys.exit(1 if errors > 0 else 0)
+          PY

@@ -15,7 +15,7 @@ ASSETS = os.path.join(
     "C-Users-Co2No-Ironward",
     "assets",
 )
-OUT = os.path.join(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")), "Media", "Achievements")
+OUT = os.path.join(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")), "Ironward", "Media", "Achievements")
 SIZE = 128
 PAD = 18
 

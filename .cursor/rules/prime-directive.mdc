@@ -1,0 +1,22 @@
+---
+description: "PRIME DIRECTIVE: Document Changes in Rules Files. Keep rules current with every change."
+alwaysApply: true
+---
+
+# PRIME DIRECTIVE: Document Changes in Rules Files
+
+A change that alters architecture, a convention, a client workaround, the verification workflow, or the file layout updates the rules that govern it in the same change.
+
+1. **Name what it documents.** Each rule file names the code it covers in its `globs:` line. Every glob must match at least one file in the repo.
+2. **Keep it narrow.** Only this file uses `alwaysApply: true`. Domain rules use `globs:` so they load only when their files are touched.
+3. **Keep it current.** When a change adds, moves, or retires code a rule covers, update that rule's `globs:` and text in the same change. Delete guidance the change invalidates.
+4. **Keep it concise.** One concern per file, under 50 lines, with concrete paths and examples.
+5. **Record confirmed client behavior** in `client-quirks.mdc`, with the file and function that handles it. Mark unverified entries as `(assumed)`.
+6. **Keep changelogs in sync.** User-facing addon or site changes go in both `CHANGELOG.md` and `Ironward/Lua/Changelog.lua`.
+
+Rule files in this repo:
+- `lua-51.mdc`: Lua 5.1 language limits (`Ironward/Lua/**/*.lua`)
+- `wow-api-evidence.mdc`: verify APIs before use (`Ironward/Lua/**/*.lua`)
+- `ui-consistency.mdc`: reuse existing UI components (`Ironward/Lua/UI.lua`, `Ironward/Lua/Theme.lua`)
+- `bug-review.mdc`: scoped review of a change (`Ironward/Lua/**/*.lua`, `site/**/*.js`)
+- `client-quirks.mdc`: client behavior the code depends on (`Ironward/Lua/Rules.lua`, `Ironward/Lua/Upgrades.lua`, `Ironward/Lua/Core.lua`)

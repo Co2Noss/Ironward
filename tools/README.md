@@ -6,7 +6,7 @@ Dev helpers for icons and site mockups. Safe to ignore when installing Ironward 
 | --- | --- |
 | `render_site_shots.py` | Pillow mockups of the hub / picker / HUD / toast → `screenshots/` and `site/assets/` |
 | `clean_curseforge_logo.py` | Knock out studio plate from Gemini logo sources |
-| `extract_achievement_icons.py` | Crop badge sheets into `Media/Achievements/` |
+| `extract_achievement_icons.py` | Crop badge sheets into `Ironward/Media/Achievements/` |
 | `finalize_achievement_icons.py` | Pad / knock out backdrop on regenerated badges |
 | `fix_achievement_alpha.py` | Circular alpha cleanup on achievement badges |
 
