@@ -45,7 +45,9 @@ jobs:
             --check Ironward/Lua \
             --configpath /tmp/luarc.ci.json \
             --checklevel=Warning \
-            --check_out_path=/tmp/luals-check.json
+            --check_out_path=/tmp/luals-check.json || true
+
+          test -f /tmp/luals-check.json
 
           python3 - <<'PY'
           import json, sys
